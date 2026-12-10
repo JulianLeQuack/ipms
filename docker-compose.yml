@@ -1,0 +1,19 @@
+# Nur für Entwicklung und Tests (ADR 0002). Port ausschließlich an localhost gebunden.
+# "trust" ohne Passwort ist hier bewusst: der Container ist von außen nicht erreichbar.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ipms-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  ipms-db:
