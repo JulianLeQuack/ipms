@@ -85,6 +85,18 @@ async function closeApplicationPool(): Promise<void> {
   }
 }
 
+/**
+ * Pool für Tests. Der `error`-Listener ist nötig: `pool.end()` kehrt zurück, bevor die Sockets
+ * geschlossen sind; bricht `DROP DATABASE … WITH (FORCE)` sie dann ab, würde der Pool sonst ein
+ * `error` ohne Listener emittieren (unbehandelter Fehler, BUG-1). Fehler bei Abfragen
+ * erreichen den Aufrufer weiterhin.
+ */
+export function createTestPool(connectionString: string, max: number): pg.Pool {
+  const pool = new pg.Pool({ connectionString, max });
+  pool.on("error", () => undefined);
+  return pool;
+}
+
 async function dropDatabase(name: string): Promise<void> {
   await withAdmin((c) => c.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`));
 }
@@ -192,7 +204,7 @@ export function setupTestDb(options: { reset?: boolean } = {}): TestDb {
     const { name, url } = await createDatabase(inject("ipmsTemplateDb"));
     previousUrl = process.env.DATABASE_URL;
     process.env.DATABASE_URL = url;
-    state = { name, url, pool: new pg.Pool({ connectionString: url, max: 4 }) };
+    state = { name, url, pool: createTestPool(url, 4) };
   });
 
   afterAll(async () => {
@@ -221,7 +233,7 @@ export function setupEmptyDb(): { readonly url: string; readonly pool: pg.Pool }
   let state: { name: string; url: string; pool: pg.Pool } | undefined;
   beforeAll(async () => {
     const { name, url } = await createDatabase(null);
-    state = { name, url, pool: new pg.Pool({ connectionString: url, max: 2 }) };
+    state = { name, url, pool: createTestPool(url, 2) };
   });
   afterAll(async () => {
     if (!state) return;
