@@ -1,0 +1,20 @@
+# Dependabot: update PRs for dependencies and pinned actions, no Claude tokens.
+# In repo settings also enable "Dependabot alerts" and "Dependabot security updates".
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: monthly # security updates come separately and immediately
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: deps
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
