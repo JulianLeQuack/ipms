@@ -1,0 +1,24 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ROLLEN_ALLE } from "@/lib/auth/roles";
+import { abmelden } from "../_auth/abmelden";
+import { requireRole } from "../_auth/require-role";
+
+export default async function GeschuetztLayout({ children }: { children: ReactNode }) {
+  const user = await requireRole(ROLLEN_ALLE);
+  return (
+    <>
+      <header>
+        <nav>
+          <Link href="/">Start</Link>
+          {user.role === "admin" ? <Link href="/benutzer">Benutzer</Link> : null}
+        </nav>
+        <span>{user.email}</span>
+        <form action={abmelden}>
+          <button type="submit">Abmelden</button>
+        </form>
+      </header>
+      {children}
+    </>
+  );
+}
