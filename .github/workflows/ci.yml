@@ -1,0 +1,62 @@
+name: CI
+# Deterministic checks without Claude: costs GitHub Actions minutes (free on public repos),
+# no Claude tokens. Stack-independent: everything runs through the Makefile.
+# Actions are pinned to full commit SHAs (Dependabot keeps them current).
+# Required status checks for main: "Spec check", "Change scope", "Lint, tests, acceptance, build".
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spec-check:
+    name: Spec check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: make spec-check
+
+  change-scope:
+    name: Change scope
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Behaviour changes need a spec change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 scripts/check_change_scope.py --base "origin/$BASE_REF" --title "$PR_TITLE" --author "$PR_AUTHOR"
+
+  check:
+    name: Lint, tests, acceptance, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: make setup
+      - run: npx playwright install --with-deps chromium
+      - run: make lint
+      - run: make format-check
+      - run: make test
+      - run: make acceptance
+      - run: make build
