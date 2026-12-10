@@ -37,15 +37,28 @@ Akzeptanzkriterien:
 2. WENN ein Admin das Gesamtprotokoll öffnet, DANN SOLL das System nach Benutzer, Zeitraum und Objekttyp filtern lassen.
 3. FALLS ein Nicht-Admin das Gesamtprotokoll aufruft, DANN SOLL das System dies ablehnen.
 
+### REQ-013: Anmeldeereignisse protokollieren
+Status: approved
+
+Erfolgreiche und fehlgeschlagene Anmeldungen, Kontosperren und Abmeldungen aus dem Feature Benutzer, Login und Rollen (REQ-001) erzeugen einen Protokolleintrag. Sie sind nur im Gesamtprotokoll sichtbar, weil sie zu keiner Akte gehören.
+
+Akzeptanzkriterien:
+1. WENN sich ein Benutzer erfolgreich anmeldet, DANN SOLL das System einen Eintrag mit Benutzer, Zeitpunkt und Ereignis "Anmeldung erfolgreich" speichern.
+2. WENN eine Anmeldung fehlschlägt, DANN SOLL das System einen Eintrag mit der eingegebenen E-Mail, Zeitpunkt und Ereignis "Anmeldung fehlgeschlagen" speichern.
+3. WENN ein Konto wegen Fehlversuchen gesperrt wird, DANN SOLL das System einen Eintrag mit Benutzer, Zeitpunkt und Ereignis "Konto gesperrt" speichern.
+4. WENN sich ein Benutzer abmeldet, DANN SOLL das System einen Eintrag mit Benutzer, Zeitpunkt und Ereignis "Abmeldung" speichern.
+5. Das System SOLL in keinem Anmeldeeintrag ein eingegebenes Passwort speichern.
+6. FALLS das Speichern des Eintrags zu einer erfolgreichen Anmeldung fehlschlägt, DANN SOLL das System die Anmeldung ablehnen (wie REQ-010, Kriterium 2).
+
 ## Nicht Teil dieses Features
 - Export des Protokolls
 - Aufbewahrungsfristen und Löschkonzept
 
 ## Offene Fragen
-- [KLÄREN: Sollen auch Anmeldungen und fehlgeschlagene Anmeldungen protokolliert werden (Vorschlag: ja)?]
+Keine.
 
 ## Prüfliste vor der Freigabe
-- [ ] Keine `[KLÄREN: …]` mehr offen
+- [ ] Keine KLÄREN-Marker mehr offen
 - [ ] Jedes Kriterium ist ein einzelner, testbarer SOLL-Satz
 - [ ] Fehlerfälle und Grenzwerte sind abgedeckt
 - [ ] Keine Technik in dieser Datei (gehört in design.md)
@@ -56,3 +69,5 @@ Akzeptanzkriterien:
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
+| 2026-12-10 | Kriterium 6 geklärt (ablehnen), REQ-013 freigegeben | REQ-013 | |
+| 2026-12-10 | Frage zu Anmeldeereignissen mit "ja" beantwortet; neues Requirement für Anmeldeereignisse | REQ-013 | |
