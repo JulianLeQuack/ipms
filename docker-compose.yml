@@ -1,10 +1,13 @@
-# Nur für Entwicklung und Tests (ADR 0002). Port ausschließlich an localhost gebunden.
-# "trust" ohne Passwort ist hier bewusst: der Container ist von außen nicht erreichbar.
+# Nur für lokalen Einsatz (ADR 0002, 0004). Ports ausschließlich an localhost gebunden.
+# "trust" ohne Passwort ist hier bewusst: die Datenbank ist von außen nicht erreichbar.
+# `make up` startet alles, `make db-up` nur die Datenbank (Entwicklung und Tests).
+# Admin-Werte stammen aus der lokalen .env (nicht im Repo); ohne Passwort bricht die App den Start ab.
 services:
   db:
     image: postgres:17
     environment:
       POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: ipms
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -14,6 +17,20 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres@db:5432/ipms
+      IPMS_ADMIN_EMAIL: ${IPMS_ADMIN_EMAIL:-}
+      IPMS_ADMIN_PASSWORD: ${IPMS_ADMIN_PASSWORD:-}
+      # Lokal nur HTTP; hinter TLS auf "true" setzen.
+      IPMS_COOKIE_SECURE: ${IPMS_COOKIE_SECURE:-false}
+    ports:
+      - "127.0.0.1:3000:3000"
 
 volumes:
   ipms-db:
