@@ -5,6 +5,7 @@ services:
     image: postgres:17
     environment:
       POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: ipms
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
