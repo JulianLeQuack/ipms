@@ -1,14 +1,30 @@
 import type { PoolClient } from "pg";
+import { MELDUNG_AUDIT } from "../audit/messages";
+import { AuditWriteError, actorFromUser, recordAudit, recordChange } from "../audit/record";
 import { withTransaction } from "../db/pool";
 import { MELDUNG } from "./messages";
 import { hashPassword, verifyPassword } from "./password";
-import { ForbiddenError, ROLLEN_ADMIN, authorize, type Role, type SessionUser } from "./roles";
+import {
+  ForbiddenError,
+  ROLLEN_ADMIN,
+  ROLLEN_TITEL,
+  authorize,
+  type Role,
+  type SessionUser,
+} from "./roles";
 import { isPasswordLongEnough, isValidEmail, normalizeEmail, parseRole } from "./validation";
 
 export type UserRow = { id: number; email: string; role: Role; active: boolean };
 export type Result = { ok: true } | { ok: false; fehler: string };
 
 const MAX_ID = 2_147_483_647; // integer-Spalte
+
+/** Übersetzt einen nicht speicherbaren Protokolleintrag (Rollback ist bereits erfolgt). */
+function auditFehler(error: unknown): Result {
+  if (error instanceof AuditWriteError)
+    return { ok: false, fehler: MELDUNG_AUDIT.nichtProtokolliert };
+  throw error;
+}
 
 /** Zweite serverseitige Linie: nur Admins ohne ausstehenden Passwortwechsel verwalten Benutzer. */
 function requireAdmin(actor: SessionUser): void {
@@ -32,6 +48,7 @@ export async function listUsers(actor: SessionUser): Promise<UserRow[]> {
 export async function createUser(
   actor: SessionUser,
   input: { email: unknown; role: unknown; password: unknown },
+  now: Date = new Date(),
 ): Promise<Result> {
   requireAdmin(actor);
   if (typeof input.email !== "string" || !isValidEmail(input.email)) {
@@ -45,25 +62,34 @@ export async function createUser(
   const email = normalizeEmail(input.email);
   const hash = await hashPassword(input.password);
   try {
-    await withTransaction(
-      (client) =>
-        client.query(
-          `INSERT INTO users (email, password_hash, role, active, must_change_password)
-           VALUES ($1, $2, $3, true, true)`,
-          [email, hash, role],
-        ),
-      "createUser",
-    );
+    await withTransaction(async (client) => {
+      const { rows } = await client.query<{ id: number }>(
+        `INSERT INTO users (email, password_hash, role, active, must_change_password)
+         VALUES ($1, $2, $3, true, true) RETURNING id`,
+        [email, hash, role],
+      );
+      await recordChange(
+        client,
+        {
+          actor: actorFromUser(actor),
+          object: { type: "user", id: (rows[0] as { id: number }).id },
+          objectLabel: email,
+          before: null,
+          after: { "E-Mail": email, Rolle: ROLLEN_TITEL[role], Status: "aktiv" },
+        },
+        now,
+      );
+    }, "createUser");
   } catch (error) {
     if ((error as { code?: string }).code === "23505") {
       return { ok: false, fehler: MELDUNG.emailVergeben };
     }
-    throw error;
+    return auditFehler(error);
   }
   return { ok: true };
 }
 
-type Target = { id: number; role: Role; active: boolean };
+type Target = { id: number; email: string; role: Role; active: boolean };
 
 /**
  * Sperrt alle aktiven Admins (feste Reihenfolge, serialisiert konkurrierende Änderungen) und
@@ -77,7 +103,7 @@ async function lockAdminsAndLoadTarget(
     "SELECT id FROM users WHERE role = 'admin' AND active ORDER BY id FOR UPDATE",
   );
   const { rows } = await client.query<Target>(
-    "SELECT id, role, active FROM users WHERE id = $1 FOR UPDATE",
+    "SELECT id, email, role, active FROM users WHERE id = $1 FOR UPDATE",
     [userId],
   );
   return { activeAdmins: admins.rowCount ?? 0, target: rows[0] };
@@ -87,6 +113,7 @@ export async function changeRole(
   actor: SessionUser,
   userId: unknown,
   role: unknown,
+  now: Date = new Date(),
 ): Promise<Result> {
   requireAdmin(actor);
   const id = parseUserId(userId);
@@ -98,12 +125,28 @@ export async function changeRole(
     if (!target) return { ok: false, fehler: MELDUNG.benutzerNichtGefunden };
     const losesAdmin = target.role === "admin" && target.active && newRole !== "admin";
     if (losesAdmin && activeAdmins <= 1) return { ok: false, fehler: MELDUNG.letzterAdmin };
+    if (target.role === newRole) return { ok: true };
     await client.query("UPDATE users SET role = $2 WHERE id = $1", [id, newRole]);
+    await recordChange(
+      client,
+      {
+        actor: actorFromUser(actor),
+        object: { type: "user", id },
+        objectLabel: target.email,
+        before: { Rolle: ROLLEN_TITEL[target.role] },
+        after: { Rolle: ROLLEN_TITEL[newRole] },
+      },
+      now,
+    );
     return { ok: true };
-  }, "changeRole");
+  }, "changeRole").catch(auditFehler);
 }
 
-export async function deactivateUser(actor: SessionUser, userId: unknown): Promise<Result> {
+export async function deactivateUser(
+  actor: SessionUser,
+  userId: unknown,
+  now: Date = new Date(),
+): Promise<Result> {
   requireAdmin(actor);
   const id = parseUserId(userId);
   if (id === null) return { ok: false, fehler: MELDUNG.benutzerNichtGefunden };
@@ -116,8 +159,19 @@ export async function deactivateUser(actor: SessionUser, userId: unknown): Promi
     }
     await client.query("UPDATE users SET active = false WHERE id = $1", [id]);
     await client.query("DELETE FROM sessions WHERE user_id = $1", [id]);
+    await recordChange(
+      client,
+      {
+        actor: actorFromUser(actor),
+        object: { type: "user", id },
+        objectLabel: target.email,
+        before: { Status: "aktiv" },
+        after: { Status: "deaktiviert" },
+      },
+      now,
+    );
     return { ok: true };
-  }, "deactivateUser");
+  }, "deactivateUser").catch(auditFehler);
 }
 
 /**
@@ -127,6 +181,7 @@ export async function deactivateUser(actor: SessionUser, userId: unknown): Promi
 export async function changeInitialPassword(
   user: SessionUser,
   newPassword: unknown,
+  now: Date = new Date(),
 ): Promise<Result> {
   if (typeof newPassword !== "string" || !isPasswordLongEnough(newPassword)) {
     return { ok: false, fehler: MELDUNG.passwortZuKurz };
@@ -144,10 +199,24 @@ export async function changeInitialPassword(
       return { ok: false, fehler: MELDUNG.passwortGleich };
     }
     const hash = await hashPassword(newPassword);
-    await client.query(
+    const updated = await client.query(
       "UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1 AND must_change_password",
       [user.id, hash],
     );
+    if (updated.rowCount === 1) {
+      await recordAudit(
+        client,
+        {
+          actor: actorFromUser(user),
+          action: "password_changed",
+          objectType: "user",
+          objectId: user.id,
+          objectLabel: user.email,
+          changes: [],
+        },
+        now,
+      );
+    }
     return { ok: true };
-  }, "changeInitialPassword");
+  }, "changeInitialPassword").catch(auditFehler);
 }

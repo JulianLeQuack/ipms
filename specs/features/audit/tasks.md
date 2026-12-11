@@ -43,22 +43,22 @@ Reihenfolge nach Art. 4: Vertrag → Integration → Akzeptanz → Eigenschaften
 - [x] T21: `tests/unit/audit/record.test.ts`: verbotene Feldnamen nach design.md (Groß-/Kleinschreibung, Leerzeichen, `-`, `_`: "Passwort", "Neues Kennwort", "password_hash", "API-Token", "Sitzungskennung", "Session-ID") und erlaubte ("Sitzungstermin", "Prüfsumme", "Tokenanzahl" nicht am Ende); `AuditWriteError` ohne `cause`; `AKTION_TITEL` und `OBJEKTTYP_TITEL` enthalten genau die Texte aus der Spec ("angelegt", "geändert", "gelöscht", "Passwort geändert", "Anmeldung erfolgreich", "Anmeldung fehlgeschlagen", "Konto gesperrt", "Abmeldung", "Anmeldung", "Benutzer"); `loginAttemptLabel` mit 254/255 Zeichen (REQ-010, 3 bis 5 und 9; REQ-012, 2; REQ-013, 1 bis 4; REQ-102, 4; REQ-103, 4)
 
 ## 2. Umsetzung (grün)
-- [ ] I1: `db/migrations/0002_audit.sql`; `to_regclass`-Weiche aus `tests/support/db.ts` entfernen (T0a) → T1 (REQ-011, 1, 2, 4)
-- [ ] I2: `src/lib/audit/messages.ts`, `src/lib/audit/record.ts` (Typen, Titel, `diffFields`, `loginAttemptLabel`, Feldprüfung, `recordAudit`, `recordChange`, `AuditWriteError`) → T4, T16, T18, T21 (REQ-010; REQ-011, 3)
-- [ ] I3: `src/lib/audit/filter.ts` → T17, T20 (REQ-012, 5, 6, 11 bis 14)
-- [ ] I4: `src/lib/audit/read.ts` (`listAuditEntries`, `readObjectHistory`) → T9, T10, T11, T19 (REQ-012; REQ-104; REQ-102, 10 und 11; REQ-103, 8)
-- [ ] I5: `src/lib/auth/login.ts` und `src/app/anmeldung/actions.ts` → T5, T13 (REQ-013, 1 bis 3, 5, 6; REQ-103, 1 bis 6)
-- [ ] I6: `logout` in `src/lib/auth/session.ts`, `src/app/_auth/abmelden.ts` → T6, T13 (REQ-013, 4; REQ-103, 7 und 9)
-- [ ] I7: `ROLLEN_TITEL` in `src/lib/auth/roles.ts` (und `benutzer/forms.tsx` darauf umstellen); `src/lib/auth/users.ts` (vier Funktionen mit Eintrag, `now`-Parameter, `AuditWriteError` → Meldung) → T7, T14 (REQ-102, 1 bis 4, 6, 7, 9, 12)
-- [ ] I8: `src/lib/startup.ts` (erster Admin mit "System", `startAbbruch`) → T8, T14 (REQ-102, 5 und 8)
-- [ ] I9: `src/app/_audit/eintraege-tabelle.tsx`, `src/app/(geschuetzt)/protokoll/page.tsx`, Link "Protokoll" in `src/app/(geschuetzt)/layout.tsx` → T3, T12, T15 (REQ-012)
-- [ ] I10: T2 grün (kein ändernder Zugriff auf `audit_log`), Coverage `src/lib/**` ≥ 80 % (REQ-011, 1)
+- [x] I1: `db/migrations/0002_audit.sql`; `to_regclass`-Weiche aus `tests/support/db.ts` entfernen (T0a) → T1 (REQ-011, 1, 2, 4)
+- [x] I2: `src/lib/audit/messages.ts`, `src/lib/audit/record.ts` (Typen, Titel, `diffFields`, `loginAttemptLabel`, Feldprüfung, `recordAudit`, `recordChange`, `AuditWriteError`) → T4, T16, T18, T21 (REQ-010; REQ-011, 3)
+- [x] I3: `src/lib/audit/filter.ts` → T17, T20 (REQ-012, 5, 6, 11 bis 14)
+- [x] I4: `src/lib/audit/read.ts` (`listAuditEntries`, `readObjectHistory`) → T9, T10, T11, T19 (REQ-012; REQ-104; REQ-102, 10 und 11; REQ-103, 8)
+- [x] I5: `src/lib/auth/login.ts` und `src/app/anmeldung/actions.ts` → T5, T13 (REQ-013, 1 bis 3, 5, 6; REQ-103, 1 bis 6)
+- [x] I6: `logout` in `src/lib/auth/session.ts`, `src/app/_auth/abmelden.ts` → T6, T13 (REQ-013, 4; REQ-103, 7 und 9)
+- [x] I7: `ROLLEN_TITEL` in `src/lib/auth/roles.ts` (und `benutzer/forms.tsx` darauf umstellen); `src/lib/auth/users.ts` (vier Funktionen mit Eintrag, `now`-Parameter, `AuditWriteError` → Meldung) → T7, T14 (REQ-102, 1 bis 4, 6, 7, 9, 12)
+- [x] I8: `src/lib/startup.ts` (erster Admin mit "System", `startAbbruch`) → T8, T14 (REQ-102, 5 und 8)
+- [x] I9: `src/app/_audit/eintraege-tabelle.tsx`, `src/app/(geschuetzt)/protokoll/page.tsx`, Link "Protokoll" in `src/app/(geschuetzt)/layout.tsx` → T3, T12, T15 (REQ-012)
+- [x] I10: T2 grün (kein ändernder Zugriff auf `audit_log`), Coverage `src/lib/**` ≥ 80 % (REQ-011, 1)
 
 ## 3. Abschluss
-- [ ] Status von REQ-010 bis REQ-013 und REQ-102 bis REQ-104 in spec.md auf `active`, Änderungshistorie ergänzt
-- [ ] `specs/features/auth/design.md`: bei `login`, `abmelden`/`logout` und der Benutzerverwaltung auf `specs/features/audit/design.md` verweisen (Verhalten nicht doppelt beschreiben)
-- [ ] README: Hinweis, dass `audit_log` nicht geändert oder geleert werden kann (auch nicht per `TRUNCATE … CASCADE` auf `users`)
-- [ ] `make check` grün
+- [x] Status von REQ-010 bis REQ-013 und REQ-102 bis REQ-104 in spec.md auf `active`, Änderungshistorie ergänzt
+- [x] `specs/features/auth/design.md`: bei `login`, `abmelden`/`logout` und der Benutzerverwaltung auf `specs/features/audit/design.md` verweisen (Verhalten nicht doppelt beschreiben)
+- [x] README: Hinweis, dass `audit_log` nicht geändert oder geleert werden kann (auch nicht per `TRUNCATE … CASCADE` auf `users`)
+- [x] `make check` grün
 
 ## Abdeckung der Kriterien
 | REQ | Kriterium → Tests |

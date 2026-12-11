@@ -1,6 +1,6 @@
 # Design: Benutzer, Login und Rollen
 
-Umsetzt: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 (die Protokollierung von Anmeldeereignissen und Benutzeränderungen, REQ-013, REQ-102 und REQ-103, ist nicht Teil dieses Designs; sie folgt im Feature Audit-Log)
+Umsetzt: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 (die Protokollierung von Anmeldeereignissen und Benutzeränderungen, REQ-013, REQ-102 und REQ-103, ist nicht Teil dieses Designs; sie ist in `specs/features/audit/design.md` beschrieben und in `login`, `logout`, `users.ts` und `startup.ts` umgesetzt)
 
 Entscheidungen: ADR 0002 (Datenbankzugriff mit `pg`), ADR 0003 (Login und Sitzungen).
 

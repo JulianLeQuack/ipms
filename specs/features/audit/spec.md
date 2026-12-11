@@ -15,7 +15,7 @@ Annahme: "Fachdaten" sind die in Artikel 12 genannten Objekte: Akten (einschlie�
 ## Requirements
 
 ### REQ-010: Änderungen an Fachdaten protokollieren
-Status: approved
+Status: active
 
 Das Anlegen, Ändern und Löschen von Fachdaten erzeugt genau einen Protokolleintrag mit Benutzer, Zeitpunkt, Objekttyp, Objekt, Aktion und, je betroffenem Feld, altem und neuem Wert. Änderung und Eintrag gelingen nur gemeinsam.
 
@@ -36,7 +36,7 @@ Akzeptanzkriterien:
 9. Das System SOLL in keinem Eintrag Passwörter, Passwort-Hashes oder Sitzungskennungen als Wert speichern.
 
 ### REQ-011: Protokoll ist unveränderlich
-Status: approved
+Status: active
 
 Einträge können von niemandem über die Anwendung verändert oder gelöscht werden, auch nicht von Admins. Benutzer und Zeitpunkt eines Eintrags bestimmt das System selbst.
 
@@ -47,7 +47,7 @@ Akzeptanzkriterien:
 4. WENN ein Objekt gelöscht oder ein Benutzerkonto deaktiviert wird, DANN SOLL das System alle bestehenden Einträge zu diesem Objekt bzw. Benutzer unverändert behalten und weiter anzeigen.
 
 ### REQ-012: Gesamtprotokoll für Admins
-Status: approved
+Status: active
 
 Admins sehen alle Einträge (Fachdaten, Benutzerkonten und Anmeldeereignisse) in einer Liste und grenzen sie nach Benutzer, Zeitraum und Objekttyp ein. Andere Rollen haben keinen Zugang.
 
@@ -79,7 +79,7 @@ Akzeptanzkriterien:
 17. FALLS die Datenbank nicht erreichbar ist, DANN SOLL das System eine verständliche Fehlermeldung zeigen und keine unvollständige Liste als Ergebnis anzeigen.
 
 ### REQ-013: Anmeldeereignisse protokollieren
-Status: approved
+Status: active
 
 Erfolgreiche und fehlgeschlagene Anmeldungen, Kontosperren und Abmeldungen aus dem Feature Benutzer, Login und Rollen (REQ-001) erzeugen einen Protokolleintrag. Sie sind nur im Gesamtprotokoll sichtbar, weil sie zu keiner Akte gehören.
 
@@ -92,7 +92,7 @@ Akzeptanzkriterien:
 6. FALLS das Speichern des Eintrags zu einer erfolgreichen Anmeldung fehlschlägt, DANN SOLL das System die Anmeldung ablehnen (wie REQ-010, Kriterium 2).
 
 ### REQ-102: Änderungen an Benutzern protokollieren
-Status: approved
+Status: active
 
 Das Anlegen von Benutzern, Rollenwechsel, Deaktivierungen, abgeschlossene Pflicht-Passwortwechsel und das Anlegen des ersten Admins beim Start erzeugen einen Protokolleintrag. Sie sind nur im Gesamtprotokoll unter dem Objekttyp "Benutzer" sichtbar. Artikel 12 nennt Benutzerkonten nicht; sie werden trotzdem protokolliert, weil Rollen und Kontostatus bestimmen, wer vertrauliche Daten sieht und ändert (Artikel 11), und eine Rechteausweitung ohne Eintrag nicht aufklärbar wäre.
 
@@ -111,7 +111,7 @@ Akzeptanzkriterien:
 12. FALLS eine Aktion keinen Wert tatsächlich ändert (z. B. Rolle auf dieselbe Rolle setzen, ein bereits deaktiviertes Konto deaktivieren), DANN SOLL das System keinen Eintrag speichern.
 
 ### REQ-103: Anmeldeereignisse: Grenz- und Fehlerfälle
-Status: approved
+Status: active
 
 Ergänzt REQ-013 um Grenzfälle der Sperre, gleichzeitige Versuche, die Behandlung der eingegebenen E-Mail und das Verhalten, wenn ein Anmeldeeintrag nicht gespeichert werden kann.
 
@@ -138,7 +138,7 @@ Akzeptanzkriterien:
 9. FALLS dieselbe Sitzung mehrfach abgemeldet wird, DANN SOLL das System genau einen Eintrag "Abmeldung" speichern.
 
 ### REQ-104: Historie eines Objekts
-Status: approved
+Status: active
 
 Jeder angemeldete Benutzer kann zu einem Objekt der Fachdaten, das er sehen darf, alle zugehörigen Einträge abrufen. Die Fachdaten-Features binden diese Historie in ihre Ansichten ein.
 
@@ -187,3 +187,4 @@ Keine.
 | 2026-12-11 | Überarbeitung vor dem Design: REQ-010 präzisiert (Kriterien 1 und 2 inhaltlich beibehalten, ergänzt um Aktionen, nur geänderte Felder, keine leere Änderung, Atomarität, Nebenläufigkeit, keine Passwörter); REQ-011 um Admins, systembestimmte Angaben und gelöschte Objekte ergänzt; REQ-012 auf das Gesamtprotokoll beschränkt (Anzeige, Filter, Zeitformat, Seiten, Fehlerfälle), bisheriges Kriterium 1 (Historie einer Akte) nach REQ-104 verschoben; REQ-013 unverändert (Grenz- und Fehlerfälle in REQ-103); neu REQ-102 (Benutzerverwaltung, offen), REQ-103 (Grenz- und Fehlerfälle der Anmeldeereignisse), REQ-104 (Historie eines Objekts) | REQ-010, REQ-011, REQ-012, REQ-013, REQ-102, REQ-103, REQ-104 | |
 | 2026-12-11 | Klärung eingearbeitet (Julian): Abnahme von REQ-010 und REQ-104 an Beispielobjekten in Tests, Fachdaten-Features weisen mit eigenen Kriterien nach; Benutzerkonten werden protokolliert (REQ-102, neu Kriterien 10 und 11, Objekttyp "Benutzer" in REQ-012); Ausfall des Eintrags bei Fehlversuch und Sperre blockiert die Anmeldung ohne Zählung, Abmeldung wird trotzdem durchgeführt, Fehler nur im Betriebsprotokoll (REQ-103.7 präzisiert); nur gültige E-Mail gespeichert, sonst "ungültige Eingabe"; Umfang der Akten-Historie (REQ-104, neu Kriterien 8 und 9); Ziel um Benutzerkonten ergänzt; alle freigegeben | REQ-010, REQ-011, REQ-012, REQ-102, REQ-103, REQ-104 | |
 | 2026-12-11 | Befunde der Analyse vor dem Code: REQ-102 neu Kriterium 12 (Aktion ohne Wertänderung erzeugt keinen Eintrag); REQ-103 neu Kriterium 9 (mehrfaches Abmelden nur ein Eintrag) mit Annahme; REQ-103 Satz zum Passwort im E-Mail-Feld abgeschwächt, Annahme zu Passwörtern in E-Mail-Form (Bezug REQ-013, 5 und REQ-090, 2); REQ-012 Annahmen zum Blättern und zum Benutzerfilter. Bestätigung durch Julian im PR | REQ-012, REQ-102, REQ-103 | |
+| 2026-12-11 | Umgesetzt und getestet, Status active | REQ-010, REQ-011, REQ-012, REQ-013, REQ-102, REQ-103, REQ-104 | |

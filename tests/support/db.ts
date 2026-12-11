@@ -161,21 +161,13 @@ export type TestDb = {
  * Leert audit_log, users und sessions. Die Einträge sind für die Anwendung unveränderlich
  * (Trigger); in der Rolle `replica` feuern normale Trigger nicht, auch nicht für TRUNCATE.
  * Der Testserver-Benutzer ist Superuser. Nur hier, nur zum Aufräumen (Art. 10).
- *
- * Übergangsweise (bis I1, Migration 0002_audit.sql): existiert audit_log noch nicht, wird nur
- * users/sessions geleert, damit die bestehenden Tests grün bleiben. Diese Weiche wird in I1
- * entfernt.
  */
 async function clearTables(pool: pg.Pool): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL session_replication_role = replica");
-    const { rows } = await client.query<{ present: boolean }>(
-      "SELECT to_regclass('audit_log') IS NOT NULL AS present",
-    );
-    const tables = rows[0]?.present ? "audit_log, users, sessions" : "users, sessions";
-    await client.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
+    await client.query("TRUNCATE audit_log, users, sessions RESTART IDENTITY CASCADE");
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

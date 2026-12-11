@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClientBase } from "pg";
+import { recordAudit } from "../audit/record";
 import { query, withTransaction } from "../db/pool";
 import type { Role, SessionUser } from "./roles";
 
@@ -79,4 +80,46 @@ export async function resolveSession(
 export async function endSession(token: string | undefined): Promise<void> {
   if (token === undefined || !isWellFormedToken(token)) return;
   await query("DELETE FROM sessions WHERE token_hash = $1", [hashToken(token)], "endSession");
+}
+
+/**
+ * Abmeldung (REQ-013, 4; REQ-103, 7 und 9): Sitzung löschen, danach in eigener Transaktion der
+ * Eintrag "Abmeldung" (nur, wenn wirklich eine Sitzung gelöscht wurde). Ein Fehler beim Eintrag
+ * wird nur im Betriebsprotokoll gemeldet; die Abmeldung gelingt trotzdem.
+ */
+export async function logout(
+  user: { id: number; email: string },
+  token: string | undefined,
+  now: Date,
+): Promise<void> {
+  if (token === undefined || !isWellFormedToken(token)) return;
+  const deleted = await query(
+    "DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2",
+    [hashToken(token), user.id],
+    "logout",
+  );
+  if (deleted.rowCount !== 1) return;
+  try {
+    await withTransaction(
+      (client) =>
+        recordAudit(
+          client,
+          {
+            actor: { id: user.id, label: user.email },
+            action: "logout",
+            objectType: "login",
+            objectId: null,
+            objectLabel: null,
+            changes: [],
+          },
+          now,
+        ),
+      "logout/audit",
+    );
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    console.error(
+      `Abmeldung: Protokolleintrag konnte nicht gespeichert werden (Benutzer-ID ${user.id}, Fehlercode ${typeof code === "string" ? code : "-"}).`,
+    );
+  }
 }

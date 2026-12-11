@@ -49,7 +49,11 @@ describe("diffFields", () => {
         expect(diffFields(before, after).length === 0).toBe(equal);
       }),
     );
-    fc.assert(fc.property(record, (r) => expect(diffFields(r, { ...r })).toEqual([])));
+    fc.assert(
+      fc.property(record, (r) => {
+        expect(diffFields(r, { ...r })).toEqual([]);
+      }),
+    );
   });
 
   it("REQ-010: [4] Reihenfolge: zuerst die Felder in der Reihenfolge von after, danach die nur in before vorhandenen", () => {

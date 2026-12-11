@@ -12,6 +12,7 @@ export default async function GeschuetztLayout({ children }: { children: ReactNo
         <nav>
           <Link href="/">Start</Link>
           {user.role === "admin" ? <Link href="/benutzer">Benutzer</Link> : null}
+          {user.role === "admin" ? <Link href="/protokoll">Protokoll</Link> : null}
         </nav>
         <span>{user.email}</span>
         <form action={abmelden}>

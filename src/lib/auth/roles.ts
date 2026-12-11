@@ -1,5 +1,11 @@
 export type Role = "admin" | "bearbeiter" | "lesen";
 
+export const ROLLEN_TITEL: Record<Role, string> = {
+  admin: "Admin",
+  bearbeiter: "Bearbeiter",
+  lesen: "Lesen",
+};
+
 export const ROLLEN_ALLE: readonly Role[] = ["admin", "bearbeiter", "lesen"];
 export const ROLLEN_ADMIN: readonly Role[] = ["admin"];
 // Keine Konstante für "schreibende Rollen": dieses Feature hat außer der Benutzerverwaltung

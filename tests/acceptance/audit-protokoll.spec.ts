@@ -51,7 +51,7 @@ test.describe("Gesamtprotokoll", () => {
     await expect(page).toHaveURL(/\/protokoll$/);
     await expect(page.getByRole("heading", { name: "Protokoll" })).toBeVisible();
     for (const spalte of PROTOKOLL_SPALTEN) {
-      await expect(page.getByRole("columnheader", { name: spalte })).toBeVisible();
+      await expect(page.getByRole("columnheader", { name: spalte, exact: true })).toBeVisible();
     }
     await field(page, "benutzer").selectOption(String(user.id));
     await page.getByRole("button", { name: "Filtern" }).click();

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { AuditWriteError } from "@/lib/audit/record";
 import { login } from "@/lib/auth/login";
 import { MELDUNG } from "@/lib/auth/messages";
 import { endSession } from "@/lib/auth/session";
@@ -13,14 +14,13 @@ export type AnmeldeZustand = { fehler?: string };
 export async function anmelden(_prev: AnmeldeZustand, formData: FormData): Promise<AnmeldeZustand> {
   const email = formData.get("email");
   const passwort = formData.get("passwort");
-  if (typeof email !== "string" || typeof passwort !== "string") {
-    return { fehler: MELDUNG.anmeldungFehlgeschlagen };
-  }
   let result;
   try {
     result = await login(email, passwort, new Date());
   } catch (error) {
-    if (error instanceof DatabaseUnavailableError) return { fehler: MELDUNG.anmeldungTechnisch };
+    if (error instanceof DatabaseUnavailableError || error instanceof AuditWriteError) {
+      return { fehler: MELDUNG.anmeldungTechnisch };
+    }
     throw error;
   }
   if (!result.ok) return { fehler: MELDUNG.anmeldungFehlgeschlagen };

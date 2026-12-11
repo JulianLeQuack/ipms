@@ -73,3 +73,6 @@ make test IPMS_TEST_DATABASE_URL="postgres://$(whoami)@127.0.0.1:5432/postgres"
 
 ## Betrieb
 Nach `make build` startet `npm start` die App. Betrieb hinter einem Reverse Proxy: Der Proxy muss `Host` und `X-Forwarded-Host` selbst setzen, und die App darf nur über ihn erreichbar sein.
+
+## Protokoll (Audit-Log)
+Admins sehen unter `/protokoll` das Gesamtprotokoll. Einträge der Tabelle `audit_log` lassen sich nicht ändern oder löschen; ein Datenbank-Trigger lehnt `UPDATE`, `DELETE` und `TRUNCATE` ab, auch `TRUNCATE … CASCADE` auf `users`. Hintergrund: `specs/decisions/0005-audit-log-unveraenderlich.md`.
