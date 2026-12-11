@@ -162,7 +162,7 @@ test.describe("Anmeldeereignisse im Protokoll", () => {
     try {
       await page.getByRole("button", { name: "Abmelden" }).click();
       await expect(page).toHaveURL(/\/anmeldung$/);
-      await // Der Route-Announcer von Next.js hat ebenfalls role="alert"; gemeint ist die Fehlermeldung der Seite.
+      // Der Route-Announcer von Next.js hat ebenfalls role="alert"; gemeint ist die Fehlermeldung der Seite.
       await expect(page.locator("p[role=alert]")).toHaveCount(0);
     } finally {
       await restoreAuditInserts();

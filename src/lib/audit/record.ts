@@ -145,7 +145,10 @@ export function diffFields(before: AuditRecord, after: AuditRecord): Change[] {
   const changes: Change[] = [];
   const get = (r: AuditRecord, f: string): AuditValue =>
     Object.prototype.hasOwnProperty.call(r, f) ? (r[f] ?? null) : null;
-  const fields = [...Object.keys(after), ...Object.keys(before).filter((f) => !(f in after))];
+  const fields = [
+    ...Object.keys(after),
+    ...Object.keys(before).filter((f) => !Object.hasOwn(after, f)),
+  ];
   for (const feld of fields) {
     const alt = get(before, feld);
     const neu = get(after, feld);

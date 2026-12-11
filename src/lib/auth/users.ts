@@ -81,7 +81,7 @@ export async function createUser(
       );
     }, "createUser");
   } catch (error) {
-    if ((error as { code?: string }).code === "23505") {
+    if (!(error instanceof AuditWriteError) && (error as { code?: string }).code === "23505") {
       return { ok: false, fehler: MELDUNG.emailVergeben };
     }
     return auditFehler(error);
