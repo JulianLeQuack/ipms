@@ -202,3 +202,119 @@ export async function countUsers(databaseUrl = e2eDatabaseUrl()): Promise<number
     }
   });
 }
+
+// --- Audit-Log (Feature audit, design.md "Testaufbau") ---------------------------------------
+
+export type AuditChange = { feld: string; alt?: string | null; neu?: string | null };
+
+export type AuditRow = {
+  id: string;
+  occurred_at: Date;
+  actor_id: number | null;
+  actor_label: string;
+  action: string;
+  object_type: string;
+  object_id: number | null;
+  object_label: string | null;
+  parent_type: string | null;
+  parent_id: number | null;
+  changes: AuditChange[];
+};
+
+export type AuditFilter = {
+  actorId?: number;
+  actorLabel?: string;
+  action?: string;
+  objectType?: string;
+  objectLabel?: string;
+};
+
+/** Einträge aus ipms_e2e, nach id aufsteigend. Die Datenbank ist geteilt: immer eingrenzen. */
+export async function auditEntries(
+  filter: AuditFilter = {},
+  databaseUrl = e2eDatabaseUrl(),
+): Promise<AuditRow[]> {
+  const where: string[] = [];
+  const values: unknown[] = [];
+  const add = (column: string, value: unknown) => {
+    values.push(value);
+    where.push(`${column} = $${values.length}`);
+  };
+  if (filter.actorId !== undefined) add("actor_id", filter.actorId);
+  if (filter.actorLabel !== undefined) add("actor_label", filter.actorLabel);
+  if (filter.action !== undefined) add("action", filter.action);
+  if (filter.objectType !== undefined) add("object_type", filter.objectType);
+  if (filter.objectLabel !== undefined) add("object_label", filter.objectLabel);
+  const { rows } = await withClient(databaseUrl, (c) =>
+    c.query<AuditRow>(
+      `SELECT * FROM audit_log ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id`,
+      values,
+    ),
+  );
+  return rows;
+}
+
+export type NewAuditRow = {
+  occurredAt: Date;
+  actorId?: number | null;
+  actorLabel: string;
+  action?: string;
+  objectType?: string;
+  objectId?: number | null;
+  objectLabel?: string | null;
+  changes?: AuditChange[];
+};
+
+/** Fügt Einträge direkt ein (Seiten- und Filtertests). Gibt die ids in Einfügereihenfolge zurück. */
+export async function insertAuditEntries(
+  rows: NewAuditRow[],
+  databaseUrl = e2eDatabaseUrl(),
+): Promise<string[]> {
+  return withClient(databaseUrl, async (c) => {
+    const ids: string[] = [];
+    for (const r of rows) {
+      const { rows: out } = await c.query<{ id: string }>(
+        `INSERT INTO audit_log (occurred_at, actor_id, actor_label, action, object_type,
+                                object_id, object_label, changes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb) RETURNING id`,
+        [
+          r.occurredAt,
+          r.actorId ?? null,
+          r.actorLabel,
+          r.action ?? "updated",
+          r.objectType ?? "user",
+          r.objectId ?? null,
+          r.objectLabel ?? null,
+          JSON.stringify(r.changes ?? []),
+        ],
+      );
+      ids.push((out[0] as { id: string }).id);
+    }
+    return ids;
+  });
+}
+
+/** Test-Trigger: jeder INSERT in audit_log scheitert (SQLSTATE IPT01). Immer in `finally` zurücknehmen. */
+export async function failAuditInserts(databaseUrl = e2eDatabaseUrl()): Promise<void> {
+  await withClient(databaseUrl, (c) =>
+    c.query(`
+      CREATE OR REPLACE FUNCTION test_audit_insert_fails() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        RAISE EXCEPTION 'Test: Eintrag nicht speicherbar' USING ERRCODE = 'IPT01';
+      END;
+      $$;
+      DROP TRIGGER IF EXISTS test_audit_insert_fails ON audit_log;
+      CREATE TRIGGER test_audit_insert_fails BEFORE INSERT ON audit_log
+        FOR EACH ROW EXECUTE FUNCTION test_audit_insert_fails();
+    `),
+  );
+}
+
+export async function restoreAuditInserts(databaseUrl = e2eDatabaseUrl()): Promise<void> {
+  await withClient(databaseUrl, (c) =>
+    c.query(`
+      DROP TRIGGER IF EXISTS test_audit_insert_fails ON audit_log;
+      DROP FUNCTION IF EXISTS test_audit_insert_fails();
+    `),
+  );
+}

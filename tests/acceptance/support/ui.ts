@@ -81,3 +81,52 @@ export async function createUserViaUi(
   await field(form, "startpasswort").fill(user.password);
   await afterAction(page, () => form.locator('button[type="submit"]').click());
 }
+
+// --- Gesamtprotokoll (Feature audit, design.md "Seite /protokoll") ---------------------------
+
+export const MELDUNG_KEINE_EINTRAEGE = "Keine Einträge gefunden.";
+export const MELDUNG_VON_UNGUELTIG =
+  "Das Datum im Feld „Von“ ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.";
+export const MELDUNG_ZEITRAUM_UMGEKEHRT = "Das Anfangsdatum liegt nach dem Enddatum.";
+export const MELDUNG_OBJEKTTYP_UNBEKANNT = "Unbekannter Objekttyp.";
+export const MELDUNG_BENUTZER_UNBEKANNT = "Der gewählte Benutzer existiert nicht.";
+export const MELDUNG_NICHT_PROTOKOLLIERT =
+  "Die Änderung wurde nicht gespeichert, weil sie nicht protokolliert werden konnte. Bitte versuchen Sie es später erneut.";
+
+export const ZEITPUNKT_FORMAT = /^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}:\d{2}$/;
+
+/**
+ * Oberflächenvertrag des Gesamtprotokolls: Tabelle mit den Spalten Zeitpunkt, Benutzer,
+ * Ereignis, Objekttyp, Objekt, Änderungen; Filterfelder `benutzer`, `typ`, `von`, `bis`
+ * (GET-Formular, Schaltfläche "Filtern"); Blättern über die Links "Ältere Einträge" und
+ * "Zu den neuesten Einträgen"; Fehler als `<p role="alert">`.
+ */
+export const PROTOKOLL_SPALTEN = [
+  "Zeitpunkt",
+  "Benutzer",
+  "Ereignis",
+  "Objekttyp",
+  "Objekt",
+  "Änderungen",
+];
+
+/** Zellentexte aller Zeilen der Protokolltabelle (leer, wenn keine Tabelle angezeigt wird). */
+export async function protokollZeilen(page: Page): Promise<string[][]> {
+  const rows = page.locator("table tbody tr");
+  const count = await rows.count();
+  const result: string[][] = [];
+  for (let i = 0; i < count; i++) {
+    const cells = await rows.nth(i).locator("td").allInnerTexts();
+    result.push(cells.map((c) => c.trim()));
+  }
+  return result;
+}
+
+/** Öffnet /protokoll mit Suchparametern und wartet, bis die Seite geladen ist. */
+export async function openProtokoll(page: Page, params: Record<string, string | number> = {}) {
+  const query = new URLSearchParams(
+    Object.entries(params).map(([k, v]) => [k, String(v)] as [string, string]),
+  ).toString();
+  await page.goto(`/protokoll${query ? `?${query}` : ""}`);
+  await expect(page.getByRole("heading", { name: "Protokoll" })).toBeVisible();
+}

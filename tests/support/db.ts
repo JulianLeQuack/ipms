@@ -27,6 +27,36 @@ export type UserRecord = {
   locked_until: Date | null;
 };
 
+export type AuditChange = { feld: string; alt?: string | null; neu?: string | null };
+
+export type AuditRow = {
+  id: string; // bigint als Text
+  occurred_at: Date;
+  actor_id: number | null;
+  actor_label: string;
+  action: string;
+  object_type: string;
+  object_id: number | null;
+  object_label: string | null;
+  parent_type: string | null;
+  parent_id: number | null;
+  changes: AuditChange[];
+};
+
+/** Rohzeile für `insertAuditEntry` (direktes INSERT, nur für Tests der Lese- und Filterlogik). */
+export type RawAuditEntry = {
+  occurredAt: Date;
+  actorId?: number | null;
+  actorLabel?: string;
+  action?: string;
+  objectType?: string;
+  objectId?: number | null;
+  objectLabel?: string | null;
+  parentType?: string | null;
+  parentId?: number | null;
+  changes?: AuditChange[];
+};
+
 export type SessionUserLike = {
   id: number;
   email: string;
@@ -106,8 +136,18 @@ export type TestDb = {
   readonly url: string;
   /** Eigener Pool für direkte SQL-Zugriffe der Tests. */
   readonly pool: pg.Pool;
-  /** Leert users und sessions (Identity beginnt wieder bei 1). */
+  /** Leert audit_log, users und sessions (Identity beginnt wieder bei 1). */
   reset(): Promise<void>;
+  /** Alle Zeilen von audit_log, nach id aufsteigend. */
+  auditEntries(): Promise<AuditRow[]>;
+  /** Fügt eine Zeile direkt in audit_log ein (vorgegebener Zeitpunkt); liefert die id. */
+  insertAuditEntry(raw: RawAuditEntry): Promise<string>;
+  /** Test-Trigger: jeder INSERT in audit_log scheitert mit SQLSTATE IPT01 (echte Datenbank). */
+  failAuditInserts(): Promise<void>;
+  /** Test-Trigger: beendet die eigene Verbindung genau beim Schreiben eines Eintrags. */
+  dropConnectionOnAuditInsert(): Promise<void>;
+  /** Entfernt beide Test-Trigger (immer in finally aufrufen). */
+  restoreAuditInserts(): Promise<void>;
   insertUser(user?: NewUser): Promise<UserRecord & { password: string }>;
   getUser(id: number): Promise<UserRecord | undefined>;
   getUserByEmail(email: string): Promise<UserRecord | undefined>;
@@ -116,6 +156,34 @@ export type TestDb = {
   /** Als SessionUser, wie ihn die Anwendung an die Logik übergibt (Rolle usw. aus der Zeile). */
   asActor(user: UserRecord): SessionUserLike;
 };
+
+/**
+ * Leert audit_log, users und sessions. Die Einträge sind für die Anwendung unveränderlich
+ * (Trigger); in der Rolle `replica` feuern normale Trigger nicht, auch nicht für TRUNCATE.
+ * Der Testserver-Benutzer ist Superuser. Nur hier, nur zum Aufräumen (Art. 10).
+ *
+ * Übergangsweise (bis I1, Migration 0002_audit.sql): existiert audit_log noch nicht, wird nur
+ * users/sessions geleert, damit die bestehenden Tests grün bleiben. Diese Weiche wird in I1
+ * entfernt.
+ */
+async function clearTables(pool: pg.Pool): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SET LOCAL session_replication_role = replica");
+    const { rows } = await client.query<{ present: boolean }>(
+      "SELECT to_regclass('audit_log') IS NOT NULL AS present",
+    );
+    const tables = rows[0]?.present ? "audit_log, users, sessions" : "users, sessions";
+    await client.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 function makeHandle(getState: () => { name: string; url: string; pool: pg.Pool }): TestDb {
   const handle: TestDb = {
@@ -129,7 +197,65 @@ function makeHandle(getState: () => { name: string; url: string; pool: pg.Pool }
       return getState().pool;
     },
     async reset() {
-      await getState().pool.query("TRUNCATE users, sessions RESTART IDENTITY CASCADE");
+      await clearTables(getState().pool);
+    },
+    async auditEntries() {
+      const { rows } = await getState().pool.query<AuditRow>("SELECT * FROM audit_log ORDER BY id");
+      return rows;
+    },
+    async insertAuditEntry(raw) {
+      const { rows } = await getState().pool.query<{ id: string }>(
+        `INSERT INTO audit_log (occurred_at, actor_id, actor_label, action, object_type,
+                                object_id, object_label, parent_type, parent_id, changes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb) RETURNING id`,
+        [
+          raw.occurredAt,
+          raw.actorId ?? null,
+          raw.actorLabel ?? "test@example.test",
+          raw.action ?? "updated",
+          raw.objectType ?? "beispiel",
+          raw.objectId ?? null,
+          raw.objectLabel ?? null,
+          raw.parentType ?? null,
+          raw.parentId ?? null,
+          JSON.stringify(raw.changes ?? []),
+        ],
+      );
+      return (rows[0] as { id: string }).id;
+    },
+    async failAuditInserts() {
+      await getState().pool.query(`
+        CREATE OR REPLACE FUNCTION test_audit_insert_fails() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          RAISE EXCEPTION 'Test: Eintrag nicht speicherbar' USING ERRCODE = 'IPT01';
+        END;
+        $$;
+        DROP TRIGGER IF EXISTS test_audit_insert_fails ON audit_log;
+        CREATE TRIGGER test_audit_insert_fails BEFORE INSERT ON audit_log
+          FOR EACH ROW EXECUTE FUNCTION test_audit_insert_fails();
+      `);
+    },
+    async dropConnectionOnAuditInsert() {
+      await getState().pool.query(`
+        CREATE OR REPLACE FUNCTION test_audit_insert_disconnects() RETURNS trigger
+          LANGUAGE plpgsql AS $$
+        BEGIN
+          PERFORM pg_terminate_backend(pg_backend_pid());
+          RETURN NEW;
+        END;
+        $$;
+        DROP TRIGGER IF EXISTS test_audit_insert_disconnects ON audit_log;
+        CREATE TRIGGER test_audit_insert_disconnects BEFORE INSERT ON audit_log
+          FOR EACH ROW EXECUTE FUNCTION test_audit_insert_disconnects();
+      `);
+    },
+    async restoreAuditInserts() {
+      await getState().pool.query(`
+        DROP TRIGGER IF EXISTS test_audit_insert_fails ON audit_log;
+        DROP TRIGGER IF EXISTS test_audit_insert_disconnects ON audit_log;
+        DROP FUNCTION IF EXISTS test_audit_insert_fails();
+        DROP FUNCTION IF EXISTS test_audit_insert_disconnects();
+      `);
     },
     async insertUser(user = {}) {
       const password = user.password ?? STANDARD_PASSWORD;
@@ -191,7 +317,7 @@ function makeHandle(getState: () => { name: string; url: string; pool: pg.Pool }
 /**
  * Registriert beforeAll/afterAll für eine eigene Datenbank dieser Testdatei (aus der
  * Vorlage mit allen Migrationen), setzt `DATABASE_URL` vor dem ersten Zugriff der
- * Anwendung und räumt am Ende auf. Mit `reset: true` (Standard) werden users und
+ * Anwendung und räumt am Ende auf. Mit `reset: true` (Standard) werden audit_log, users und
  * sessions vor jedem Test geleert.
  */
 export function setupTestDb(options: { reset?: boolean } = {}): TestDb {
@@ -218,7 +344,7 @@ export function setupTestDb(options: { reset?: boolean } = {}): TestDb {
 
   if (options.reset !== false) {
     beforeEach(async () => {
-      if (state) await state.pool.query("TRUNCATE users, sessions RESTART IDENTITY CASCADE");
+      if (state) await clearTables(state.pool);
     });
   }
 
