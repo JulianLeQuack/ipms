@@ -1,6 +1,6 @@
 # Design: Benutzer, Login und Rollen
 
-Umsetzt: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 (REQ-013 Audit ist nicht Teil dieses Designs)
+Umsetzt: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 (die Protokollierung von Anmeldeereignissen und Benutzeränderungen, REQ-013, REQ-102 und REQ-103, ist nicht Teil dieses Designs; sie folgt im Feature Audit-Log)
 
 Entscheidungen: ADR 0002 (Datenbankzugriff mit `pg`), ADR 0003 (Login und Sitzungen).
 
@@ -328,7 +328,7 @@ Mit fast-check; teure Eigenschaften (scrypt, Datenbank) mit kleiner `numRuns` (1
 - [x] Sicher als Standard (Art. 8): Bedrohungsbetrachtung oben; Eingaben an der Grenze validiert; keine Secrets im Repo (`.env.example` nur Platzhalter, CI ohne Passwort).
 - [x] Ehrlich scheitern (Art. 9): jedes FALLS-Kriterium hat eine Zeile; Start bricht mit benannter Ursache ab; DB-Fehler werden mit Kontext protokolliert, nie als Anmeldung gewertet.
 - [x] Vertraulichkeit (Art. 11): Prüfung serverseitig in jeder Seite, Action und Route; Passwörter nur gehasht mit Salt.
-- [x] Nachvollziehbarkeit (Art. 12): Benutzerverwaltung ist keine Änderung an Akten, Fristen, Beteiligten oder Dokumenten; Protokollierung von Anmeldeereignissen folgt mit REQ-013.
+- [x] Nachvollziehbarkeit (Art. 12): Benutzerverwaltung ist keine Änderung an Akten, Fristen, Beteiligten oder Dokumenten und fällt damit nicht unter Art. 12; sie wird trotzdem protokolliert, aber nicht in diesem Design: Protokollierung von Anmeldeereignissen (REQ-013, REQ-103) und von Änderungen an Benutzerkonten (REQ-102) folgt mit dem Feature Audit-Log.
 - [x] Deutsche Oberfläche (Art. 14): alle Texte in `messages.ts` und den Seiten auf Deutsch.
 - [x] Prüfungen nicht abgeschwächt (Art. 10): Tests brauchen künftig eine DB und schlagen ohne sie fehl, statt übersprungen zu werden.
 

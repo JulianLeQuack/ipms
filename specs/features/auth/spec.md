@@ -94,7 +94,7 @@ Akzeptanzkriterien:
 - Freiwilliger Passwortwechsel außerhalb der Pflicht aus REQ-005
 - Bestätigungsfeld ("Passwort wiederholen") beim Passwortwechsel
 - Reaktivieren deaktivierter Konten
-- Protokollierung von Anmeldeereignissen: gehört zum Feature Audit-Log (REQ-013), das nach diesem Feature gebaut wird; Anmeldung, Sitzungen und Rollen funktionieren ohne es.
+- Protokollierung von Anmeldeereignissen und von Änderungen an Benutzerkonten: gehört zum Feature Audit-Log (REQ-013, REQ-102, REQ-103), das nach diesem Feature gebaut wird; Anmeldung, Sitzungen und Rollen funktionieren ohne es. Das Audit-Log legt dort fest, wie Anmeldung, Abmeldung, Benutzerverwaltung und Start reagieren, wenn ein Eintrag nicht gespeichert werden kann.
 
 ## Offene Fragen
 Keine.
@@ -115,3 +115,4 @@ Keine.
 | 2026-12-10 | Klärung eingearbeitet: Sitzungsende nach 8 Stunden Inaktivität, Sperre auch bei korrekten Zugangsdaten, Anmeldung deaktivierter Konten, erster Admin per Konfiguration mit Pflicht zum Passwortwechsel (neu), Anmeldeereignisse an Audit-Log (REQ-013) abgegeben; alle freigegeben | REQ-001, REQ-004, REQ-005 | |
 | 2026-12-10 | Analyse vor dem Design eingearbeitet: neues Kriterium REQ-001.8 (Datenbank nicht erreichbar), REQ-003.1 präzisiert (Pflicht-Passwortwechsel und Abmelden ausgenommen), neues Kriterium REQ-004.8 (ungültige E-Mail/Rolle, unbekannter Benutzer), REQ-005.10 auf geschützte Seiten bezogen, neues Kriterium REQ-005.16 (E-Mail des ersten Admins vergeben); Bestätigungsfeld und Reaktivieren unter "Nicht Teil dieses Features" | REQ-001, REQ-003, REQ-004, REQ-005 | |
 | 2026-12-10 | Umgesetzt und getestet, Status active | REQ-001 bis REQ-005 | |
+| 2026-12-11 | "Nicht Teil dieses Features" angepasst: auch Änderungen an Benutzerkonten werden im Audit-Log protokolliert (REQ-102, Klärung Julian); kein neues Verhalten in diesem Feature | REQ-001 bis REQ-005 (nur Text) | |
