@@ -56,6 +56,8 @@ Annahme: Benutzer werden mit ihrer E-Mail-Adresse angezeigt; zur Auswahl stehen 
 Annahme: Der Filter nach Benutzer erfasst auch fehlgeschlagene Anmeldungen, deren eingegebene E-Mail die des gewählten Benutzers ist.
 Annahme: Zur Auswahl als Objekttyp stehen nur Typen, die die Anwendung im jeweiligen Stand kennt (zunächst "Anmeldung" und "Benutzer", ab den Fachdaten-Features deren Typen).
 Annahme: Die Liste zeigt 50 Einträge je Seite.
+Annahme: Geblättert wird zu älteren Einträgen und zurück zur ersten Seite; Seitenzahlen werden nicht angezeigt, zurück zur vorigen Seite geht über den Browser.
+Annahme: "Einträge dieses Benutzers" sind Einträge, bei denen er der handelnde Benutzer ist, nicht solche, in denen sein Konto das geänderte Objekt ist.
 
 Akzeptanzkriterien:
 1. WENN ein Admin das Gesamtprotokoll öffnet, DANN SOLL das System die Einträge nach Zeitpunkt absteigend zeigen, bei gleichem Zeitpunkt den später gespeicherten zuerst.
@@ -106,6 +108,7 @@ Akzeptanzkriterien:
 9. FALLS die Aktion abgelehnt wird (z. B. nach REQ-004, Kriterien 2, 3, 4 oder 8), DANN SOLL das System keinen Eintrag speichern.
 10. WENN ein Admin im Gesamtprotokoll nach dem Objekttyp "Benutzer" filtert, DANN SOLL das System genau die Einträge zu Benutzerkonten zeigen.
 11. Das System SOLL Einträge zu Benutzerkonten in keiner Historie eines Objekts der Fachdaten zeigen.
+12. FALLS eine Aktion keinen Wert tatsächlich ändert (z. B. Rolle auf dieselbe Rolle setzen, ein bereits deaktiviertes Konto deaktivieren), DANN SOLL das System keinen Eintrag speichern.
 
 ### REQ-103: Anmeldeereignisse: Grenz- und Fehlerfälle
 Status: approved
@@ -114,9 +117,11 @@ Ergänzt REQ-013 um Grenzfälle der Sperre, gleichzeitige Versuche, die Behandlu
 
 Kann der Eintrag zu einem Fehlversuch oder einer Sperre nicht gespeichert werden, wird die Anmeldung wie bei nicht erreichbarer Datenbank blockiert, ohne den Fehlversuch zu zählen. Weil auch eine erfolgreiche Anmeldung ohne Eintrag abgelehnt wird (REQ-013, 6), gewinnt ein Angreifer dadurch nichts. Eine Abmeldung wird dagegen immer durchgeführt, damit keine Sitzung an einem fremden Rechner offen bleibt; der fehlende Eintrag erscheint nur im Betriebsprotokoll.
 
-Die eingegebene E-Mail einer fehlgeschlagenen Anmeldung wird nur gespeichert, wenn sie eine gültige E-Mail-Adresse ist, sonst der Vermerk "ungültige Eingabe". So landet ein versehentlich in das E-Mail-Feld getipptes Passwort nicht im Protokoll (REQ-013, 5), und überlange Eingaben füllen es nicht.
+Die eingegebene E-Mail einer fehlgeschlagenen Anmeldung wird nur gespeichert, wenn sie eine gültige E-Mail-Adresse ist, sonst der Vermerk "ungültige Eingabe". So landet ein versehentlich in das E-Mail-Feld getipptes Passwort in aller Regel nicht im Protokoll, und überlange Eingaben füllen es nicht.
 
 Annahme: Gespeichert wird die E-Mail in der Form, in der die Anmeldung sie mit den Benutzerkonten vergleicht.
+Annahme: Ein ins E-Mail-Feld getipptes Passwort, das die Form einer gültigen E-Mail-Adresse hat, ist nicht als Passwort erkennbar und wird als eingegebene E-Mail gespeichert. REQ-013, Kriterium 5 und REQ-090, Kriterium 2 beziehen sich auf die Eingabe im Passwortfeld.
+Annahme: Wird eine Abmeldung mehrfach abgeschickt (z. B. Doppelklick, zweites Fenster), beendet nur der erste Vorgang eine Sitzung; die übrigen sind keine Abmeldung.
 
 Annahme: Ein Sitzungsende durch Inaktivität (REQ-001, 7) oder durch Deaktivierung des Kontos (REQ-004, 5) ist keine Abmeldung und erzeugt keinen Eintrag "Abmeldung".
 Annahme: Auch eine erfolgreiche Anmeldung mit ausstehendem Passwortwechsel (REQ-005, 9) ist "Anmeldung erfolgreich".
@@ -130,6 +135,7 @@ Akzeptanzkriterien:
 6. FALLS das Speichern des Eintrags zu einer fehlgeschlagenen Anmeldung oder einer Kontosperre fehlschlägt, DANN SOLL das System die Meldung aus REQ-001, Kriterium 8 zeigen und Fehlversuchszähler und Sperre unverändert lassen.
 7. FALLS das Speichern des Eintrags zu einer Abmeldung fehlschlägt, DANN SOLL das System die Sitzung trotzdem beenden und den fehlenden Eintrag nur im Betriebsprotokoll melden, ohne dem Benutzer eine Fehlermeldung zu zeigen.
 8. Das System SOLL Anmeldeereignisse in keiner Historie eines Objekts zeigen.
+9. FALLS dieselbe Sitzung mehrfach abgemeldet wird, DANN SOLL das System genau einen Eintrag "Abmeldung" speichern.
 
 ### REQ-104: Historie eines Objekts
 Status: approved
@@ -180,3 +186,4 @@ Keine.
 | 2026-12-10 | Frage zu Anmeldeereignissen mit "ja" beantwortet; neues Requirement für Anmeldeereignisse | REQ-013 | |
 | 2026-12-11 | Überarbeitung vor dem Design: REQ-010 präzisiert (Kriterien 1 und 2 inhaltlich beibehalten, ergänzt um Aktionen, nur geänderte Felder, keine leere Änderung, Atomarität, Nebenläufigkeit, keine Passwörter); REQ-011 um Admins, systembestimmte Angaben und gelöschte Objekte ergänzt; REQ-012 auf das Gesamtprotokoll beschränkt (Anzeige, Filter, Zeitformat, Seiten, Fehlerfälle), bisheriges Kriterium 1 (Historie einer Akte) nach REQ-104 verschoben; REQ-013 unverändert (Grenz- und Fehlerfälle in REQ-103); neu REQ-102 (Benutzerverwaltung, offen), REQ-103 (Grenz- und Fehlerfälle der Anmeldeereignisse), REQ-104 (Historie eines Objekts) | REQ-010, REQ-011, REQ-012, REQ-013, REQ-102, REQ-103, REQ-104 | |
 | 2026-12-11 | Klärung eingearbeitet (Julian): Abnahme von REQ-010 und REQ-104 an Beispielobjekten in Tests, Fachdaten-Features weisen mit eigenen Kriterien nach; Benutzerkonten werden protokolliert (REQ-102, neu Kriterien 10 und 11, Objekttyp "Benutzer" in REQ-012); Ausfall des Eintrags bei Fehlversuch und Sperre blockiert die Anmeldung ohne Zählung, Abmeldung wird trotzdem durchgeführt, Fehler nur im Betriebsprotokoll (REQ-103.7 präzisiert); nur gültige E-Mail gespeichert, sonst "ungültige Eingabe"; Umfang der Akten-Historie (REQ-104, neu Kriterien 8 und 9); Ziel um Benutzerkonten ergänzt; alle freigegeben | REQ-010, REQ-011, REQ-012, REQ-102, REQ-103, REQ-104 | |
+| 2026-12-11 | Befunde der Analyse vor dem Code: REQ-102 neu Kriterium 12 (Aktion ohne Wertänderung erzeugt keinen Eintrag); REQ-103 neu Kriterium 9 (mehrfaches Abmelden nur ein Eintrag) mit Annahme; REQ-103 Satz zum Passwort im E-Mail-Feld abgeschwächt, Annahme zu Passwörtern in E-Mail-Form (Bezug REQ-013, 5 und REQ-090, 2); REQ-012 Annahmen zum Blättern und zum Benutzerfilter. Bestätigung durch Julian im PR | REQ-012, REQ-102, REQ-103 | |

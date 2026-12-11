@@ -25,11 +25,12 @@ Betrachtete Optionen:
   5. `AuditWriteError` außerhalb der Transaktion in die Meldung `MELDUNG_AUDIT.nichtProtokolliert` übersetzen.
   6. Die Historie über `readObjectHistory` mit einer eigenen Typbeschreibung (Rollen, Existenzprüfung) anbieten.
 - Zeitpunkt liefert die Anwendung (`now: Date`, wie ADR 0003), Benutzer kommt aus der serverseitig aufgelösten Sitzung; Formularwerte werden dafür nie verwendet.
+- **Migrationen** ändern bestehende Einträge nie: kein `UPDATE`/`DELETE` auf `audit_log`, kein Abschalten des Triggers zum Nachbefüllen. Neue Spalten bekommen für Altbestände `NULL` oder einen `DEFAULT`; Korrekturen entstehen nur als neue Einträge.
 - Keine neue Abhängigkeit.
 
 ## Konsequenzen
-- Unveränderlichkeit gilt auch für Fehler in künftigem Anwendungscode und für SQL-Injection ohne DDL-Rechte. Der Eigentümer der Tabelle (die Datenbankrolle der Anwendung) kann den Trigger per DDL entfernen; das ist Restrisiko und laut Spec nicht Teil des Features.
-- Tests, die Daten zurücksetzen, müssen `audit_log` mit abgeschalteten Triggern leeren (nur in `tests/support`, als Superuser der Testdatenbank). Der Vertragstest prüft die Trigger im Normalbetrieb.
+- Unveränderlichkeit schützt gegen Fehler in künftigem Anwendungscode, der versehentlich `UPDATE` oder `DELETE` absetzt. Sie schützt **nicht** gegen eine SQL-Injection: Die Anwendung verbindet sich als Eigentümer der Tabelle und hat damit DDL-Rechte; über eine Injection ließe sich der Trigger entfernen. Gegenmaßnahme sind ausschließlich parametrisierte Abfragen (ADR 0002). Dasselbe gilt für direkten Datenbankzugriff; beides ist Restrisiko, eine eigene Rolle ohne DDL-Rechte (Option 4) wäre die nächste Stufe und ist laut Spec nicht Teil des Features.
+- Tests, die Daten zurücksetzen, leeren `audit_log` mit `SET LOCAL session_replication_role = replica` (Trigger feuern nicht; nur in `tests/support`, als Superuser der Testdatenbank). Der Vertragstest prüft die Trigger im Normalbetrieb.
 - Benutzerkonten dürfen nicht mehr gelöscht werden, sobald es Einträge zu ihnen gibt (Fremdschlüssel ohne Kaskade). Die Anwendung löscht ohnehin keine Benutzer.
-- Jede fehlgeschlagene Anmeldung schreibt eine Zeile, auch ohne Anmeldung. Wachstum ist durch die scrypt-Prüfung pro Versuch begrenzt; Aufbewahrung und Löschkonzept sind nicht Teil der Spec.
+- Jede fehlgeschlagene Anmeldung schreibt eine Zeile, auch ohne Anmeldung. Jeder Versuch kostet vorher genau eine scrypt-Prüfung, auch bei leerer oder fehlender Eingabe (Prüfung gegen den Dummy-Hash); das begrenzt die Rate pro CPU-Kern, aber nicht pro Quelle. Aufbewahrung und Löschkonzept sind nicht Teil der Spec.
 - Eine einzige Verweis-Spalte auf das übergeordnete Objekt: Soll ein Eintrag später in zwei Historien erscheinen (z. B. Zuordnung Akte–Beteiligter auch beim Beteiligten), braucht es eine neue Migration und eine Ergänzung dieses ADR.
