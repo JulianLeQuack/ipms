@@ -1,0 +1,8 @@
+# Nur für den Container-Test (REQ-100, REQ-101): eigene Host-Ports, damit nichts mit der Entwicklung kollidiert.
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:5442:5432"
+  app:
+    ports: !override
+      - "127.0.0.1:3300:3000"

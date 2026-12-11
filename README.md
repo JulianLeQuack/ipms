@@ -2,7 +2,26 @@
 
 IP-Management-System zur Verwaltung von Schutzrechten (Patente, Marken, Gebrauchsmuster, Designs).
 
-## Voraussetzungen
+## Mit Docker starten (ein Befehl)
+Der einfachste Weg: Anwendung und Datenbank laufen in Containern, Node.js und PostgreSQL müssen nicht installiert sein.
+
+1. Docker installieren, falls `docker --version` fehlt. Auf dem Mac: [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) installieren und einmal starten.
+2. Konfiguration anlegen (die Datei `.env` ist nicht im Repository):
+   ```bash
+   cp .env.example .env
+   ```
+   In `.env` mindestens `IPMS_ADMIN_PASSWORD` setzen (mindestens 12 Zeichen) und bei Bedarf `IPMS_ADMIN_EMAIL`. `DATABASE_URL` wird im Container automatisch gesetzt und aus `.env` nicht gelesen.
+3. Starten:
+   ```bash
+   make up
+   ```
+4. http://localhost:3000/anmeldung öffnen und mit der Admin-E-Mail und dem Startpasswort anmelden. Das Passwort muss bei der ersten Anmeldung geändert werden.
+
+Beenden mit `make down` (die Daten bleiben erhalten). Logs: `docker compose logs app`. Startet die App nicht, steht der Grund dort, etwa ein fehlendes Startpasswort. Das Compose-Setup ist für lokalen Einsatz gedacht: beide Ports sind nur an `127.0.0.1` gebunden, die Datenbank hat kein Passwort. Hintergrund: ADR 0004.
+
+Der Container-Test `make docker-smoke` baut und startet alles echt (braucht Docker, läuft in CI als eigener Job).
+
+## Voraussetzungen für die Entwicklung ohne Container
 - Node.js 22
 - PostgreSQL 17, entweder per Docker oder direkt installiert (siehe Schritt 2)
 - `make` (die mit macOS gelieferte Version reicht)

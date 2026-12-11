@@ -2,7 +2,7 @@ name: CI
 # Deterministic checks without Claude: costs GitHub Actions minutes (free on public repos),
 # no Claude tokens. Stack-independent: everything runs through the Makefile.
 # Actions are pinned to full commit SHAs (Dependabot keeps them current).
-# Required status checks for main: "Spec check", "Change scope", "Lint, tests, acceptance, build".
+# Required status checks for main: "Spec check", "Change scope", "Lint, tests, acceptance, build". Dazu empfohlen: "Container".
 on:
   pull_request:
   push:
@@ -75,3 +75,13 @@ jobs:
       - run: make test
       - run: make acceptance
       - run: make build
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make docker-smoke
