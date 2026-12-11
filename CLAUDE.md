@@ -13,6 +13,9 @@ Alle Befehle laufen über das `Makefile`. Weder Claude noch CI rufen Stack-Befeh
 - `make test`: Unit-, Eigenschafts- und Integrationstests mit Coverage-Grenze
 - `make acceptance`: Akzeptanztests (Nutzerszenarien aus den Specs)
 - `make build`: Artefakt bauen
+- `make up`: Anwendung und Datenbank im Container bauen und starten (Docker, braucht `.env`, siehe README)
+- `make down`: Container stoppen (Daten bleiben im Volume)
+- `make docker-smoke`: Container-Test gegen echte Container (Docker nötig, läuft in CI als eigener Job, nicht Teil von `make check`)
 - `make check`: alles zusammen; muss vor jedem PR grün sein
 
 Wie Akzeptanztests in diesem Projekt laufen: Playwright baut die App, startet sie auf Port 3100 und steuert Chromium gegen die echte Oberfläche (`tests/acceptance/*.spec.ts`). In Cloud-Threads ist Chromium vorinstalliert: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-<nr>/chrome-linux64/chrome make acceptance` (Pfad mit `ls /opt/pw-browsers` prüfen). Ab dem ersten Datenbank-Feature läuft PostgreSQL per `docker compose` bzw. als Service in CI.

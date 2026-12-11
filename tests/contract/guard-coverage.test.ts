@@ -78,6 +78,7 @@ describe("Prüfregel requireRole / requireApiRole", () => {
       "src/app/passwort-aendern/actions.ts",
       "src/app/_auth/abmelden.ts",
       "src/app/api/sitzung/route.ts",
+      "src/app/(geschuetzt)/protokoll/page.tsx",
     ]) {
       expect(found, `${expected} fehlt oder wird nicht erkannt`).toContain(expected);
     }
@@ -97,5 +98,15 @@ describe("Prüfregel requireRole / requireApiRole", () => {
     // Keine weitere Seite außerhalb von src/app/anmeldung darf ungeschützt sein (siehe oben).
     const outside = relevantFiles().filter((f) => !rel(f).startsWith("src/app/anmeldung/"));
     expect(outside.every(isGuarded)).toBe(true);
+  });
+
+  it("REQ-012: [16] die Seite /protokoll ruft requireRole(ROLLEN_ADMIN) vor jedem Datenzugriff auf", () => {
+    const source = readFileSync(path.resolve("src/app/(geschuetzt)/protokoll/page.tsx"), "utf8");
+    const guard = source.search(/\brequireRole\s*\(\s*ROLLEN_ADMIN\s*\)/);
+    expect(guard, "requireRole(ROLLEN_ADMIN) fehlt").toBeGreaterThanOrEqual(0);
+    for (const access of ["listAuditEntries(", "listUsers("]) {
+      const first = source.indexOf(access, source.indexOf("export default"));
+      if (first !== -1) expect(guard, `${access} steht vor der Prüfung`).toBeLessThan(first);
+    }
   });
 });

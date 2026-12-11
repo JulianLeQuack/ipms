@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { startup } from "../../../src/lib/startup";
+import { StartupError, startup } from "../../../src/lib/startup";
 import { captureConsole, errorText } from "../../support/console";
 import { setupTestDb } from "../../support/db";
 
@@ -217,5 +217,84 @@ describe("Start: Warnung bei IPMS_COOKIE_SECURE=false (ADR 0003)", () => {
       expect(error).toBeUndefined();
       expect(output).not.toContain("IPMS_COOKIE_SECURE");
     }
+  });
+});
+
+describe("Start: erster Admin wird protokolliert (REQ-102)", () => {
+  const NOW = new Date("2026-03-10T07:00:00.000Z");
+  const START_ABBRUCH =
+    "Start abgebrochen: Der Protokolleintrag zum ersten Admin konnte nicht gespeichert werden.";
+
+  it('REQ-102: [5] der erste Admin erzeugt einen Eintrag "angelegt" mit "System" als Benutzer', async () => {
+    await startup(env(), { now: NOW });
+    const admin = (await db.allUsers())[0];
+    const entries = await db.auditEntries();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      action: "created",
+      actor_id: null,
+      actor_label: "System",
+      object_type: "user",
+      object_id: admin?.id,
+      object_label: EMAIL,
+      parent_type: null,
+    });
+    expect(entries[0]?.occurred_at.getTime()).toBe(NOW.getTime());
+    expect(entries[0]?.changes).toEqual([
+      { feld: "E-Mail", neu: EMAIL },
+      { feld: "Rolle", neu: "Admin" },
+      { feld: "Status", neu: "aktiv" },
+    ]);
+  });
+
+  it("REQ-102: [5, 6] weder Startpasswort noch Hash stehen im Eintrag", async () => {
+    await startup(env(), { now: NOW });
+    const text = JSON.stringify(await db.auditEntries());
+    expect(text).not.toContain(PASSWORD);
+    expect(text).not.toContain("scrypt$");
+    expect(text).not.toContain((await db.allUsers())[0]?.password_hash as string);
+  });
+
+  it("REQ-102: [5] ohne opts.now wird die aktuelle Zeit verwendet", async () => {
+    const before = Date.now();
+    await startup(env());
+    const at = (await db.auditEntries())[0]?.occurred_at.getTime() as number;
+    expect(at).toBeGreaterThanOrEqual(before - 1000);
+    expect(at).toBeLessThanOrEqual(Date.now() + 1000);
+  });
+
+  it("REQ-102: [9] mit bestehendem Admin entsteht kein Eintrag", async () => {
+    await db.insertUser({ role: "admin" });
+    await startup(env(), { now: NOW });
+    await startup(env(), { now: NOW });
+    expect(await db.auditEntries()).toHaveLength(0);
+  });
+
+  it("REQ-102: [5] fünf gleichzeitige Starts erzeugen genau einen Eintrag", async () => {
+    const results = await Promise.allSettled(
+      Array.from({ length: 5 }, () => startup(env(), { now: NOW })),
+    );
+    expect(results.map((r) => r.status)).toEqual(Array(5).fill("fulfilled"));
+    expect(await db.auditEntries()).toHaveLength(1);
+  });
+
+  it("REQ-102: [8] scheitert der Eintrag, bricht der Start mit der festen Meldung ab; kein Admin, kein Eintrag", async () => {
+    await db.failAuditInserts();
+    let error: unknown;
+    try {
+      error = await startup(env(), { now: NOW }).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    } finally {
+      await db.restoreAuditInserts();
+    }
+    expect(error).toBeInstanceOf(StartupError);
+    expect((error as Error).message).toBe(START_ABBRUCH);
+    expect(await db.allUsers()).toHaveLength(0);
+    expect(await db.auditEntries()).toHaveLength(0);
+    // Meldung ohne Werte (Startpasswort, E-Mail)
+    expect((error as Error).message).not.toContain(PASSWORD);
+    expect((error as Error).message).not.toContain(EMAIL);
   });
 });

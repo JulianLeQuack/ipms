@@ -1,13 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
+import { ROLLEN_ALLE, ROLLEN_TITEL } from "@/lib/auth/roles";
 import { benutzerAnlegen, deaktivieren, rolleAendern, type VerwaltungZustand } from "./actions";
 
-const ROLLEN = [
-  { wert: "admin", titel: "Admin" },
-  { wert: "bearbeiter", titel: "Bearbeiter" },
-  { wert: "lesen", titel: "Lesen" },
-] as const;
+const ROLLEN = ROLLEN_ALLE.map((wert) => ({ wert, titel: ROLLEN_TITEL[wert] }));
 
 export function AnlegenFormular() {
   const [state, formAction, pending] = useActionState<VerwaltungZustand, FormData>(

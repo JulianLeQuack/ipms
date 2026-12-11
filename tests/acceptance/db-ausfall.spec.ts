@@ -23,13 +23,14 @@ import {
 test.describe("Datenbank nicht erreichbar", () => {
   test.describe.configure({ timeout: 240_000 });
 
-  test('REQ-001: Fehlerseite, "derzeit nicht möglich" und 503; danach sind die Daten unverändert', async ({
+  test('REQ-001: Fehlerseite, "derzeit nicht möglich" und 503; danach sind die Daten unverändert; REQ-012: [17] auch /protokoll zeigt die Fehlerseite', async ({
     browser,
   }) => {
     const name = `ipms_e2e_ausfall_${process.pid}_${Date.now().toString(36)}`;
     const url = await createDatabase(name);
     let server: ServerHandle | undefined;
     let blocked = false;
+    const adminContexts: import("@playwright/test").BrowserContext[] = [];
     try {
       server = await startServer({
         DATABASE_URL: url,
@@ -45,6 +46,15 @@ test.describe("Datenbank nicht erreichbar", () => {
         const page = await loggedIn.newPage();
         await loginToHome(page, user.email, user.password);
         expect((await page.request.get("/api/sitzung")).status()).toBe(200);
+
+        // Angemeldeter Admin des zweiten Servers (für /protokoll nach dem Sperren)
+        const adminUser = await createUser({ role: "admin" }, url);
+        const adminContext = await browser.newContext({ baseURL: server.baseUrl });
+        adminContexts.push(adminContext);
+        const adminPage = await adminContext.newPage();
+        await loginToHome(adminPage, adminUser.email, adminUser.password);
+        await adminPage.goto("/protokoll");
+        await expect(adminPage.getByRole("heading", { name: "Protokoll" })).toBeVisible();
 
         // Formular bereitstellen, solange die Datenbank noch läuft (ohne Sitzung nötig keine DB)
         const anonPage = await anonymous.newPage();
@@ -67,6 +77,13 @@ test.describe("Datenbank nicht erreichbar", () => {
         await expect(anonPage.getByText(MELDUNG_ANMELDUNG_NICHT_MOEGLICH)).toBeVisible();
         await expect(field(anonPage, "email")).toBeVisible();
 
+        // Gesamtprotokoll (REQ-012, 17): deutsche Fehlerseite, keine Tabelle, keine Teilliste
+        await adminPage.goto("/protokoll");
+        await expect(adminPage.getByText(MELDUNG_DIENST_NICHT_VERFUEGBAR)).toBeVisible();
+        expect(await adminPage.locator("table").count()).toBe(0);
+        const protokollBody = await adminPage.locator("body").innerText();
+        expect(protokollBody).not.toMatch(/ECONNREFUSED|57P0|postgres|pg_|stack/i);
+
         // Datenschnittstelle: 503
         const api = await page.request.get("/api/sitzung");
         expect(api.status()).toBe(503);
@@ -80,6 +97,7 @@ test.describe("Datenbank nicht erreichbar", () => {
       } finally {
         await loggedIn.close();
         await anonymous.close();
+        for (const c of adminContexts) await c.close();
       }
     } finally {
       if (blocked) await unblockConnections(name).catch(() => undefined);

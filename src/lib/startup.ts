@@ -1,5 +1,8 @@
 import path from "node:path";
 import pg from "pg";
+import { MELDUNG_AUDIT } from "./audit/messages";
+import { AuditWriteError, SYSTEM_ACTOR, recordChange } from "./audit/record";
+import { ROLLEN_TITEL } from "./auth/roles";
 import { hashPassword, warmUpDummyHash } from "./auth/password";
 import { isPasswordLongEnough, isValidEmail, normalizeEmail } from "./auth/validation";
 import { migrate } from "./db/migrate";
@@ -58,8 +61,12 @@ function safeReason(error: unknown, env: Env): string {
  * Start: Migrationen und erster Admin in einer Transaktion unter Advisory Lock.
  * Wirft StartupError (Meldung ohne Passwörter); der Aufrufer bricht den Prozess ab.
  */
-export async function startup(env: Env, opts?: { migrationsDir?: string }): Promise<void> {
+export async function startup(
+  env: Env,
+  opts?: { migrationsDir?: string; now?: Date },
+): Promise<void> {
   warmUpDummyHash();
+  const now = opts?.now ?? new Date();
   const url = env.DATABASE_URL;
   if (!url) throw new StartupError(`${PREFIX}DATABASE_URL ist nicht gesetzt.`);
   if (env.IPMS_COOKIE_SECURE === "false") {
@@ -88,7 +95,7 @@ export async function startup(env: Env, opts?: { migrationsDir?: string }): Prom
     await client.query("SELECT pg_advisory_xact_lock($1)", [STARTUP_LOCK_ID]);
     await migrate(client, opts?.migrationsDir ?? path.resolve("db/migrations"));
     const existing = await client.query("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1");
-    if (existing.rowCount === 0) await createFirstAdmin(client, env);
+    if (existing.rowCount === 0) await createFirstAdmin(client, env, now);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
@@ -99,17 +106,35 @@ export async function startup(env: Env, opts?: { migrationsDir?: string }): Prom
   }
 }
 
-async function createFirstAdmin(client: pg.Client, env: Env): Promise<void> {
+async function createFirstAdmin(client: pg.Client, env: Env, now: Date): Promise<void> {
   const config = readAdminConfig(env);
   if (!config.ok) throw new StartupError(`${PREFIX}${config.fehler.join(" ")}`);
   const hash = await hashPassword(config.config.password);
   try {
-    await client.query(
+    const { rows } = await client.query<{ id: number }>(
       `INSERT INTO users (email, password_hash, role, active, must_change_password)
-       VALUES ($1, $2, 'admin', true, true)`,
+       VALUES ($1, $2, 'admin', true, true) RETURNING id`,
       [config.config.email, hash],
     );
+    await recordChange(
+      client,
+      {
+        actor: SYSTEM_ACTOR,
+        object: { type: "user", id: (rows[0] as { id: number }).id },
+        objectLabel: config.config.email,
+        before: null,
+        after: {
+          "E-Mail": config.config.email,
+          Rolle: ROLLEN_TITEL.admin,
+          Status: "aktiv",
+        },
+      },
+      now,
+    );
   } catch (error) {
+    if (error instanceof AuditWriteError) {
+      throw new StartupError(`${PREFIX}${MELDUNG_AUDIT.startAbbruch}`);
+    }
     if ((error as { code?: string }).code === "23505") {
       throw new StartupError(
         `${PREFIX}IPMS_ADMIN_EMAIL ist bereits einem anderen Benutzer zugeordnet.`,
