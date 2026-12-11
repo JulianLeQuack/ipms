@@ -1,6 +1,6 @@
 # 0005: Audit-Log als unveränderliche Tabelle, Eintrag in der Transaktion der Änderung
 
-- Status: vorgeschlagen
+- Status: akzeptiert
 - Datum: 2026-12-11
 - Betrifft: REQ-010, REQ-011, REQ-012, REQ-013, REQ-102, REQ-103, REQ-104 (und alle späteren Fachdaten-Features)
 

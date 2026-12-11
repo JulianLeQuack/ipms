@@ -3,7 +3,7 @@
 Reihenfolge ist verbindlich. Jede Aufgabe ist klein genug für einen Commit und nennt die REQ-IDs (mit Kriterien-Nummern), die sie betrifft, oder ist als "Infrastruktur" gekennzeichnet. Abhaken, sobald erledigt. Grundlage: `design.md`, ADR 0002, ADR 0003, ADR 0005. Testnamen beginnen mit der ID, z. B. `REQ-010: [2] …`.
 
 ## 0. Voraussetzungen (kein Produktivcode)
-- [ ] V0: ADR 0005 vom Menschen akzeptiert (Status `akzeptiert`)
+- [x] V0: ADR 0005 vom Menschen akzeptiert (Status `akzeptiert`)
 - [ ] T0a: `tests/support/db.ts`: Leeren von `audit_log`, `users`, `sessions` in einer Transaktion mit `SET LOCAL session_replication_role = replica` (in `reset()` und `beforeEach`; festgelegt, keine Alternative); Hilfen `auditEntries()`, `insertAuditEntry(roh)`, `failAuditInserts()`, `dropConnectionOnAuditInsert()`, `restoreAuditInserts()` (Test-Trigger `test_audit_insert_fails` mit SQLSTATE `IPT01` bzw. `test_audit_insert_disconnects` mit `pg_terminate_backend(pg_backend_pid())`). Übergangsweise, bis I1 erledigt ist, leert die Hilfe `audit_log` nur, wenn `to_regclass('audit_log')` nicht `NULL` ist, damit die bestehenden Tests grün bleiben; **diese Weiche wird in I1 entfernt** (Infrastruktur)
 - [ ] T0b: `tests/support/audit-beispiel.ts`: Tabellen `beispiel`, `beispiel_kind` im Testschema der Datei, per `beforeEach` mit `RESTART IDENTITY` geleert (nach `audit_log`); `anlegen`, `aendern`, `loeschen`, Kinder mit `parent`; zwei `HistorienTyp`-Beschreibungen (`ROLLEN_ALLE`, `ROLLEN_ADMIN`) nach design.md "Testaufbau" (Infrastruktur, REQ-010; REQ-104)
 - [ ] T0c: `tests/acceptance/support/db.ts`: `auditEntries(filter)`, `insertAuditEntries(rows)`, `failAuditInserts()`, `restoreAuditInserts()` gegen `ipms_e2e` (Infrastruktur)
