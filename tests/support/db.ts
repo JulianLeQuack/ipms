@@ -136,7 +136,7 @@ export type TestDb = {
   readonly url: string;
   /** Eigener Pool für direkte SQL-Zugriffe der Tests. */
   readonly pool: pg.Pool;
-  /** Leert audit_log, users und sessions (Identity beginnt wieder bei 1). */
+  /** Leert audit_log, users, sessions und parties (Identity beginnt wieder bei 1). */
   reset(): Promise<void>;
   /** Alle Zeilen von audit_log, nach id aufsteigend. */
   auditEntries(): Promise<AuditRow[]>;
@@ -158,7 +158,7 @@ export type TestDb = {
 };
 
 /**
- * Leert audit_log, users und sessions. Die Einträge sind für die Anwendung unveränderlich
+ * Leert audit_log, users, sessions und parties. Die Einträge sind für die Anwendung unveränderlich
  * (Trigger); in der Rolle `replica` feuern normale Trigger nicht, auch nicht für TRUNCATE.
  * Der Testserver-Benutzer ist Superuser. Nur hier, nur zum Aufräumen (Art. 10).
  */
@@ -167,7 +167,7 @@ async function clearTables(pool: pg.Pool): Promise<void> {
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL session_replication_role = replica");
-    await client.query("TRUNCATE audit_log, users, sessions RESTART IDENTITY CASCADE");
+    await client.query("TRUNCATE audit_log, users, sessions, parties RESTART IDENTITY CASCADE");
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
