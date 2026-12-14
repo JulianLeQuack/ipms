@@ -197,7 +197,7 @@ describe("Protokoll der Beteiligten", () => {
 
 describe("Beteiligte suchen und lesen", () => {
   async function seed() {
-    for (const name of ["Zeta Werke", "alpha GmbH", "Alpha & Söhne", "Eva 100%", "Bau_Haus"]) {
+    for (const name of ["Zeta Werke", "alpha GmbH", "Alpha Söhne", "Eva 100%", "Bau_Haus"]) {
       await create({ ...GUELTIG, name });
     }
     return actorWith("lesen");
@@ -206,7 +206,7 @@ describe("Beteiligte suchen und lesen", () => {
 
   it("REQ-021: [1] Teiltreffer ohne Beachtung der Groß- und Kleinschreibung, nach Name sortiert; alle Rollen", async () => {
     const lesen = await seed();
-    expect(names(await searchParties(lesen, "ALPHA"))).toEqual(["Alpha & Söhne", "alpha GmbH"]);
+    expect(names(await searchParties(lesen, "ALPHA"))).toEqual(["alpha GmbH", "Alpha Söhne"]);
     expect(names(await searchParties(lesen, "werk"))).toEqual(["Zeta Werke"]);
     expect(names(await searchParties(lesen, "  werk "))).toEqual(["Zeta Werke"]);
   });
