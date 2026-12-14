@@ -140,4 +140,53 @@ test.describe("Akten", () => {
     await expect(page.locator("form [role=alert]")).toContainText("mit Akten verknüpft");
     await expect(page).toHaveURL(parteiUrl);
   });
+
+  test("REQ-033: [1, 2, 4] Akten zur Familie zusammenfassen, doppelte Zuordnung ablehnen, entfernen", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+    const nummern: string[] = [];
+    const urls: string[] = [];
+    for (const titel of ["Erste", "Zweite", "Dritte"]) {
+      await page.goto("/akten");
+      await page.waitForLoadState("networkidle");
+      const form = anlegenForm(page);
+      await field(form, "titel").fill(`Familie ${titel} ${uniqueEmail("f")}`);
+      await afterAction(page, () => form.locator('button[type="submit"]').click());
+      await expect(page).toHaveURL(/\/akten\/\d+$/);
+      urls.push(page.url());
+      const h1 = (await page.getByRole("heading", { level: 1 }).innerText()).trim();
+      nummern.push(h1.split(" ")[0] as string);
+    }
+
+    const famForm = () => page.locator("form:has(button:text('Zur Familie hinzufügen'))");
+    await page.goto(urls[0] as string);
+    await page.waitForLoadState("networkidle");
+    await field(famForm(), "nummer").fill(nummern[1] as string);
+    await afterAction(page, () => famForm().locator('button[type="submit"]').click());
+    await expect(page.getByRole("link", { name: new RegExp(`^${nummern[1]}`) })).toBeVisible();
+
+    // Eine Akte, die schon in einer Familie ist, lässt sich nicht in eine andere ziehen
+    await page.goto(urls[2] as string);
+    await page.waitForLoadState("networkidle");
+    await field(famForm(), "nummer").fill(nummern[0] as string);
+    await afterAction(page, () => famForm().locator('button[type="submit"]').click());
+    await expect(famForm().getByRole("alert")).toContainText("anderen Familie");
+
+    // Die dritte Akte kommt über die erste in die Familie und ist in jeder Akte sichtbar
+    await page.goto(urls[0] as string);
+    await page.waitForLoadState("networkidle");
+    await field(famForm(), "nummer").fill(nummern[2] as string);
+    await afterAction(page, () => famForm().locator('button[type="submit"]').click());
+    await page.goto(urls[1] as string);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("link", { name: new RegExp(`^${nummern[2]}`) })).toBeVisible();
+
+    // Entfernen
+    await afterAction(page, () =>
+      page.getByRole("button", { name: "Diese Akte aus der Familie entfernen" }).click(),
+    );
+    await expect(page.getByText("Die Akte gehört keiner Familie an.")).toBeVisible();
+  });
 });

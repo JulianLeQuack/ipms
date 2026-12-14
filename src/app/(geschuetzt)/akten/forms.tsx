@@ -4,7 +4,9 @@ import { useActionState } from "react";
 import {
   akteAendern,
   akteAnlegen,
+  ausFamilieEntfernen,
   beteiligtenHinzufuegen,
+  familieErweitern,
   statusAendern,
   verknuepfungEntfernen,
   type AktenZustand,
@@ -250,5 +252,40 @@ export function EntfernenFormular({
       </button>
       {state.fehler ? <p role="alert">{state.fehler}</p> : null}
     </form>
+  );
+}
+
+export function FamilieFormular({ akteId, inFamilie }: { akteId: number; inFamilie: boolean }) {
+  const [state, formAction, pending] = useActionState<AktenZustand, FormData>(familieErweitern, {});
+  const [rState, rAction, rPending] = useActionState<AktenZustand, FormData>(
+    ausFamilieEntfernen,
+    {},
+  );
+  return (
+    <>
+      <form action={formAction}>
+        <input type="hidden" name="akteId" value={akteId} />
+        <p>
+          <label>
+            Interne Nummer der Akte, die zur Familie hinzukommt
+            <br />
+            <input name="nummer" type="text" placeholder="2026-0001" />
+          </label>
+        </p>
+        {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+        <button type="submit" disabled={pending}>
+          Zur Familie hinzufügen
+        </button>
+      </form>
+      {inFamilie ? (
+        <form action={rAction}>
+          <input type="hidden" name="akteId" value={akteId} />
+          {rState.fehler ? <p role="alert">{rState.fehler}</p> : null}
+          <button type="submit" disabled={rPending}>
+            Diese Akte aus der Familie entfernen
+          </button>
+        </form>
+      ) : null}
+    </>
   );
 }

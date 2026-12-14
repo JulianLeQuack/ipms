@@ -20,6 +20,12 @@ export const MELDUNG_AKTEN = {
   erloschenNichtAngemeldet:
     "Eine erloschene Akte kann nicht wieder auf „angemeldet“ gesetzt werden.",
   nichtGefunden: "Akte nicht gefunden.",
+  nummerUnbekannt: "Es gibt keine Akte mit dieser internen Nummer.",
+  selbstZuordnen: "Eine Akte kann nicht ihrer eigenen Familie zugeordnet werden.",
+  schonInFamilie: "Diese Akte gehört bereits zu dieser Familie.",
+  andereFamilie:
+    "Diese Akte gehört bereits zu einer anderen Familie. Bitte sie dort zuerst entfernen.",
+  keineFamilie: "Die Akte gehört keiner Familie an.",
   beteiligterNichtGefunden: "Beteiligter nicht gefunden.",
   rolleUngueltig: "Bitte die Rolle wählen: Anmelder, Erfinder, Vertreter oder Mandant.",
   verknuepfungVorhanden: "Dieser Beteiligte ist in dieser Akte bereits mit dieser Rolle verknüpft.",

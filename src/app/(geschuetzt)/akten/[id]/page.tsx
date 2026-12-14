@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ROLLEN_ALLE, ROLLEN_BEARBEITEN, authorize } from "@/lib/auth/roles";
 import { listCaseParties } from "@/lib/cases/case-parties";
+import { listFamily } from "@/lib/cases/families";
 import { getCase } from "@/lib/cases/cases";
 import { ROLLE_TITEL, STATUS_TITEL, TYP_TITEL, formatDate } from "@/lib/cases/validation";
 import { countryName, countryOptions } from "@/lib/parties/countries";
@@ -11,6 +12,7 @@ import {
   AendernFormular,
   BeteiligterHinzufuegenFormular,
   EntfernenFormular,
+  FamilieFormular,
   StatusFormular,
 } from "../forms";
 
@@ -21,6 +23,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
   if (!akte) notFound();
   const darfSchreiben = authorize(user, ROLLEN_BEARBEITEN).ok;
   const beteiligte = await listCaseParties(user, akte.id);
+  const familie = await listFamily(user, akte.id);
   const auswahl = darfSchreiben ? await searchParties(user, "") : [];
   const werte = {
     ...akte,
@@ -59,6 +62,27 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
           rollen={ROLLE_TITEL}
         />
       ) : null}
+      <h2>Familie</h2>
+      {familie.length === 0 ? (
+        <p>Die Akte gehört keiner Familie an.</p>
+      ) : (
+        <ul>
+          {familie.map((f) => (
+            <li key={f.id}>
+              {f.id === akte.id ? (
+                <strong>
+                  {f.internalNumber} {f.title}
+                </strong>
+              ) : (
+                <Link href={`/akten/${f.id}`}>
+                  {f.internalNumber} {f.title}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {darfSchreiben ? <FamilieFormular akteId={akte.id} inFamilie={familie.length > 0} /> : null}
       {darfSchreiben ? (
         <>
           <h2>Status ändern</h2>

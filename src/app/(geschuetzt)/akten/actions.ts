@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ROLLEN_BEARBEITEN } from "@/lib/auth/roles";
 import { addCaseParty, removeCaseParty } from "@/lib/cases/case-parties";
+import { addToFamily, removeFromFamily } from "@/lib/cases/families";
 import { changeCaseStatus, createCase, updateCase } from "@/lib/cases/cases";
 import { requireRole } from "../../_auth/require-role";
 
@@ -89,5 +90,28 @@ export async function verknuepfungEntfernen(
   if (!result.ok) return { fehler: result.fehler };
   revalidatePath(`/akten/${parseId(formData.get("akteId"))}`);
   revalidatePath("/beteiligte", "layout");
+  return { gespeichert: true };
+}
+
+export async function familieErweitern(
+  _prev: AktenZustand,
+  formData: FormData,
+): Promise<AktenZustand> {
+  const actor = await requireRole(ROLLEN_BEARBEITEN);
+  const akteId = parseId(formData.get("akteId"));
+  const result = await addToFamily(actor, akteId, text(formData.get("nummer")));
+  if (!result.ok) return { fehler: result.fehler };
+  revalidatePath("/akten", "layout");
+  return { gespeichert: true };
+}
+
+export async function ausFamilieEntfernen(
+  _prev: AktenZustand,
+  formData: FormData,
+): Promise<AktenZustand> {
+  const actor = await requireRole(ROLLEN_BEARBEITEN);
+  const result = await removeFromFamily(actor, parseId(formData.get("akteId")));
+  if (!result.ok) return { fehler: result.fehler };
+  revalidatePath("/akten", "layout");
   return { gespeichert: true };
 }
