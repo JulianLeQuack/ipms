@@ -45,13 +45,14 @@ Akzeptanzkriterien:
 2. FALLS der zu löschende Beteiligte nicht (mehr) existiert, DANN SOLL das System dies mit einem Hinweis melden und nichts ändern.
 
 ### REQ-023: Löschschutz bei Verknüpfung mit Akten
-Status: draft
+Status: active
 
-Wird zusammen mit den Akten (`cases/spec.md`) gebaut, weil es die Verknüpfung erst dort gibt.
+Die Verknüpfung entsteht in den Akten (`cases/spec.md`, REQ-032).
 
 Akzeptanzkriterien:
 1. FALLS ein Beteiligter mit mindestens einer Akte verknüpft ist, DANN SOLL das System das Löschen ablehnen und die Akten nennen.
 2. WENN ein Benutzer einen Beteiligten ansieht, DANN SOLL das System alle Akten zeigen, in denen er vorkommt.
+3. FALLS ein Beteiligter gleichzeitig verknüpft und gelöscht wird, DANN SOLL das System das Löschen ablehnen und nichts löschen.
 
 ## Nicht Teil dieses Features
 - Dublettenzusammenführung
@@ -66,3 +67,4 @@ Namen und Adressen sind personenbezogene Daten und vertraulich (Art. 11): Alle S
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
 | 2026-12-14 | REQ-020 bis 022 umgesetzt, Rollen, Protokoll und Annahmen ergänzt; Löschschutz und Aktenliste als REQ-023 abgetrennt (braucht Akten); offene Fragen als Annahmen entschieden | REQ-020 bis 023 | dieser PR |
+| 2026-12-14 | REQ-023 umgesetzt (Löschschutz, Aktenliste je Beteiligtem) | REQ-023 | dieser PR |

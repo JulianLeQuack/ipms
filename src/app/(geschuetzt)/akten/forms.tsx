@@ -1,7 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { akteAendern, akteAnlegen, statusAendern, type AktenZustand } from "./actions";
+import {
+  akteAendern,
+  akteAnlegen,
+  beteiligtenHinzufuegen,
+  statusAendern,
+  verknuepfungEntfernen,
+  type AktenZustand,
+} from "./actions";
 
 type Option = { code: string; name: string };
 type Werte = {
@@ -169,6 +176,79 @@ export function StatusFormular({
       <button type="submit" disabled={pending}>
         Status ändern
       </button>
+    </form>
+  );
+}
+
+export function BeteiligterHinzufuegenFormular({
+  akteId,
+  beteiligte,
+  rollen,
+}: {
+  akteId: number;
+  beteiligte: { id: number; name: string }[];
+  rollen: Titel;
+}) {
+  const [state, formAction, pending] = useActionState<AktenZustand, FormData>(
+    beteiligtenHinzufuegen,
+    {},
+  );
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="akteId" value={akteId} />
+      <p>
+        <label>
+          Beteiligter
+          <br />
+          <select name="beteiligterId">
+            {beteiligte.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </p>
+      <p>
+        <label>
+          Rolle
+          <br />
+          <select name="rolle">
+            {Object.entries(rollen).map(([code, titel]) => (
+              <option key={code} value={code}>
+                {titel}
+              </option>
+            ))}
+          </select>
+        </label>
+      </p>
+      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      <button type="submit" disabled={pending}>
+        Beteiligten hinzufügen
+      </button>
+    </form>
+  );
+}
+
+export function EntfernenFormular({
+  akteId,
+  verknuepfungId,
+}: {
+  akteId: number;
+  verknuepfungId: number;
+}) {
+  const [state, formAction, pending] = useActionState<AktenZustand, FormData>(
+    verknuepfungEntfernen,
+    {},
+  );
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="akteId" value={akteId} />
+      <input type="hidden" name="verknuepfungId" value={verknuepfungId} />
+      <button type="submit" disabled={pending}>
+        Entfernen
+      </button>
+      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
     </form>
   );
 }

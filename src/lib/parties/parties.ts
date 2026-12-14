@@ -129,6 +129,16 @@ export async function deleteParty(
   const id = parseId(partyId);
   if (id === null) return { ok: false, fehler: M.nichtGefunden };
   return withTransaction(async (client): Promise<PartyResult> => {
+    // Löschschutz (REQ-023, 1): verknüpfte Akten nennen; FK RESTRICT sichert den Gleichzeitigkeitsfall.
+    const links = await client.query<{ internal_number: string }>(
+      `SELECT DISTINCT c.internal_number FROM case_parties cp JOIN cases c ON c.id = cp.case_id
+       WHERE cp.party_id = $1 ORDER BY c.internal_number`,
+      [id],
+    );
+    if (links.rows.length > 0) {
+      const nummern = links.rows.map((r) => r.internal_number).join(", ");
+      return { ok: false, fehler: `${M.verknuepft} Akten: ${nummern}` };
+    }
     const { rows } = await client.query<Party>(
       `DELETE FROM parties WHERE id = $1 RETURNING ${COLUMNS}`,
       [id],
@@ -147,7 +157,12 @@ export async function deleteParty(
       now,
     );
     return { ok: true, id };
-  }, "deleteParty").catch(auditFehler);
+  }, "deleteParty").catch((error: unknown) => {
+    if ((error as { code?: unknown } | null)?.code === "23503") {
+      return { ok: false as const, fehler: M.verknuepft };
+    }
+    return auditFehler(error);
+  });
 }
 
 /** Suche nach Namensteil, Groß-/Kleinschreibung egal; leerer Begriff liefert alle (REQ-021). */

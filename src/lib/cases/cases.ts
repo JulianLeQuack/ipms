@@ -214,6 +214,13 @@ export async function changeCaseStatus(
     if (before.status === "lapsed" && status === "filed") {
       return { ok: false, fehler: M.erloschenNichtAngemeldet };
     }
+    if (status === "filed") {
+      const a = await client.query(
+        "SELECT 1 FROM case_parties WHERE case_id = $1 AND role = 'applicant' LIMIT 1",
+        [id],
+      );
+      if (a.rowCount === 0) return { ok: false, fehler: M.keinAnmelder };
+    }
     await client.query(`UPDATE cases SET status = $2, status_date = $3 WHERE id = $1`, [
       id,
       status,

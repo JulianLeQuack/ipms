@@ -20,6 +20,16 @@ export const STATUS_TITEL = {
 } as const;
 export type CaseStatus = keyof typeof STATUS_TITEL;
 
+export const ROLLE_TITEL = {
+  applicant: "Anmelder",
+  inventor: "Erfinder",
+  agent: "Vertreter",
+  client: "Mandant",
+} as const;
+export type PartyRole = keyof typeof ROLLE_TITEL;
+export const isPartyRole = (v: unknown): v is PartyRole =>
+  typeof v === "string" && Object.hasOwn(ROLLE_TITEL, v);
+
 /** Datumswerte sind Kalendertage als "JJJJ-MM-TT", ohne Uhrzeit (Art. 13). */
 export type CaseInput = {
   type: CaseType;
