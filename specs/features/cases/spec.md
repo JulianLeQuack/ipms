@@ -58,13 +58,19 @@ Akzeptanzkriterien:
 7. WENN eine Verknüpfung hinzugefügt oder entfernt wird, DANN SOLL das System dies in der Historie der Akte mit Benutzer und Zeitpunkt protokollieren; kann der Eintrag nicht gespeichert werden, SOLL die Änderung nicht gespeichert werden.
 
 ### REQ-033: Familien
-Status: draft
+Status: active
 
-Akten lassen sich zu einer Familie zusammenfassen (z. B. Prioritätsanmeldung und Auslandsanmeldungen).
+Akten lassen sich zu einer Familie zusammenfassen (z. B. Prioritätsanmeldung und Auslandsanmeldungen). Zuordnen und entfernen dürfen Admin und Bearbeiter; die Rolle Lesen sieht Familien nur.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter eine Akte einer Familie zuordnet, DANN SOLL das System alle Akten der Familie in der Aktenansicht anzeigen.
+1. WENN ein Bearbeiter eine Akte (über ihre interne Nummer) der Familie einer anderen Akte zuordnet, DANN SOLL das System alle Akten der Familie in der Aktenansicht anzeigen; hat die andere Akte noch keine Familie, SOLL das System eine anlegen.
 2. FALLS eine Akte bereits einer anderen Familie angehört, DANN SOLL das System die Zuordnung ablehnen, bis sie dort entfernt wurde.
+3. FALLS die Akte bereits dieser Familie angehört, die interne Nummer unbekannt ist oder eine Akte sich selbst zugeordnet wird, DANN SOLL das System die Zuordnung mit einem Hinweis ablehnen.
+4. WENN ein Bearbeiter eine Akte aus ihrer Familie entfernt, DANN SOLL das System die Zuordnung aufheben; bleibt weniger als zwei Akten übrig, SOLL das System die Familie auflösen. Gehört die Akte keiner Familie an, SOLL das System dies melden.
+5. FALLS ein Benutzer mit der Rolle Lesen zuordnet oder entfernt, DANN SOLL das System dies serverseitig ablehnen.
+6. WENN eine Akte einer Familie zugeordnet oder aus ihr entfernt wird, DANN SOLL das System dies in der Historie jeder betroffenen Akte protokollieren; kann ein Eintrag nicht gespeichert werden, SOLL die Änderung nicht gespeichert werden.
+
+Annahme: Eine Familie hat keinen eigenen Namen und wird als „Familie“ mit laufender Nummer protokolliert.
 
 ### REQ-034: Akten suchen und filtern
 Status: active
@@ -92,7 +98,7 @@ Schutzrechtsdaten sind vertraulich, auch vor der Anmeldung (Art. 11): Alle Seite
 ## Offene Fragen
 Entschieden als Annahmen (siehe REQ-030): keine Nizza-Klassen, interne Nummer Jahr plus laufende Nummer, keine Teilanmeldungen und Abzweigungen in der ersten Version.
 
-Umsetzung in Teilen: Teil 1 REQ-030, 031, 034 (fertig); Teil 2 REQ-032 mit REQ-023 (Beteiligte an Akten, Löschschutz; dieser Stand); Teil 3 REQ-033 (Familien).
+Umsetzung in Teilen: Teil 1 REQ-030, 031, 034 (fertig); Teil 2 REQ-032 mit REQ-023 (fertig); Teil 3 REQ-033 (Familien; dieser Stand).
 
 ## Prüfliste vor der Freigabe
 - [ ] Keine `[KLÄREN: …]` mehr offen
@@ -108,3 +114,4 @@ Umsetzung in Teilen: Teil 1 REQ-030, 031, 034 (fertig); Teil 2 REQ-032 mit REQ-0
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
 | 2026-12-14 | Teil 1 umgesetzt: REQ-030, 031, 034 mit Rollen, Protokoll, Grenzwerten und Annahmen; offene Fragen als Annahmen entschieden | REQ-030, 031, 034 | dieser PR |
 | 2026-12-14 | Teil 2 umgesetzt: REQ-032 (mit Entfernen, Rollen, Protokoll), Löschschutz REQ-023 | REQ-032, REQ-023 | dieser PR |
+| 2026-12-14 | Teil 3 umgesetzt: REQ-033 Familien (Zuordnen, Entfernen, Rollen, Protokoll) | REQ-033 | dieser PR |

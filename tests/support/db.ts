@@ -168,7 +168,7 @@ async function clearTables(pool: pg.Pool): Promise<void> {
     await client.query("BEGIN");
     await client.query("SET LOCAL session_replication_role = replica");
     await client.query(
-      "TRUNCATE audit_log, users, sessions, parties, cases, case_counters, case_parties RESTART IDENTITY CASCADE",
+      "TRUNCATE audit_log, users, sessions, parties, cases, case_counters, case_parties, families RESTART IDENTITY CASCADE",
     );
     await client.query("COMMIT");
   } catch (error) {
