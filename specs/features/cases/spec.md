@@ -44,14 +44,18 @@ Akzeptanzkriterien:
 Annahme: Das Statusdatum ist das Datum des Statuswechsels; ohne Angabe gilt der heutige Tag. Beim Anlegen gilt der Status in Vorbereitung mit dem Tag des Anlegens.
 
 ### REQ-032: Beteiligte an Akten
-Status: draft
+Status: active
 
-Akten verweisen mit einer Rolle (Anmelder, Erfinder, Vertreter, Mandant) auf Beteiligte.
+Akten verweisen mit einer Rolle (Anmelder, Erfinder, Vertreter, Mandant) auf Beteiligte. Hinzufügen und entfernen dürfen Admin und Bearbeiter; die Rolle Lesen sieht die Verknüpfungen nur.
 
 Akzeptanzkriterien:
 1. WENN ein Bearbeiter einen Beteiligten mit Rolle zu einer Akte hinzufügt, DANN SOLL das System die Verknüpfung speichern.
 2. FALLS dieselbe Kombination aus Beteiligtem und Rolle bereits in der Akte existiert, DANN SOLL das System sie ablehnen.
 3. FALLS eine Akte keinen Anmelder hat, DANN SOLL das System den Status angemeldet verweigern.
+4. WENN ein Bearbeiter eine Verknüpfung entfernt, DANN SOLL das System sie löschen; existiert sie nicht (mehr), SOLL das System dies mit einem Hinweis melden.
+5. FALLS die Akte oder der Beteiligte nicht (mehr) existiert oder die Rolle unbekannt ist, DANN SOLL das System das Hinzufügen mit einem Hinweis ablehnen.
+6. FALLS ein Benutzer mit der Rolle Lesen Verknüpfungen hinzufügt oder entfernt, DANN SOLL das System dies serverseitig ablehnen.
+7. WENN eine Verknüpfung hinzugefügt oder entfernt wird, DANN SOLL das System dies in der Historie der Akte mit Benutzer und Zeitpunkt protokollieren; kann der Eintrag nicht gespeichert werden, SOLL die Änderung nicht gespeichert werden.
 
 ### REQ-033: Familien
 Status: draft
@@ -88,7 +92,7 @@ Schutzrechtsdaten sind vertraulich, auch vor der Anmeldung (Art. 11): Alle Seite
 ## Offene Fragen
 Entschieden als Annahmen (siehe REQ-030): keine Nizza-Klassen, interne Nummer Jahr plus laufende Nummer, keine Teilanmeldungen und Abzweigungen in der ersten Version.
 
-Umsetzung in Teilen: Teil 1 (dieser Stand) REQ-030, 031, 034; Teil 2 REQ-032 mit REQ-023 (Beteiligte an Akten, Löschschutz); Teil 3 REQ-033 (Familien).
+Umsetzung in Teilen: Teil 1 REQ-030, 031, 034 (fertig); Teil 2 REQ-032 mit REQ-023 (Beteiligte an Akten, Löschschutz; dieser Stand); Teil 3 REQ-033 (Familien).
 
 ## Prüfliste vor der Freigabe
 - [ ] Keine `[KLÄREN: …]` mehr offen
@@ -103,3 +107,4 @@ Umsetzung in Teilen: Teil 1 (dieser Stand) REQ-030, 031, 034; Teil 2 REQ-032 mit
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
 | 2026-12-14 | Teil 1 umgesetzt: REQ-030, 031, 034 mit Rollen, Protokoll, Grenzwerten und Annahmen; offene Fragen als Annahmen entschieden | REQ-030, 031, 034 | dieser PR |
+| 2026-12-14 | Teil 2 umgesetzt: REQ-032 (mit Entfernen, Rollen, Protokoll), Löschschutz REQ-023 | REQ-032, REQ-023 | dieser PR |

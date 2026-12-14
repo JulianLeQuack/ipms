@@ -88,4 +88,56 @@ test.describe("Akten", () => {
     await expect(page).toHaveURL(/\/akten$/);
     await expect(page.getByRole("link", { name: /^\d{4}-\d{4}$/ })).toHaveCount(vorher);
   });
+
+  test("REQ-032: [1, 3] REQ-023: [1, 2] Anmelder verknüpfen, anmelden; verknüpfter Beteiligter ist geschützt und zeigt seine Akten", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    const titel = `Verknüpft ${uniqueEmail("a")}`;
+    const name = `Anmelder ${uniqueEmail("p")} GmbH`;
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+
+    await page.goto("/beteiligte");
+    await page.waitForLoadState("networkidle");
+    const pForm = page.locator("form:has(button:text('Beteiligten anlegen'))");
+    await field(pForm, "name").fill(name);
+    await afterAction(page, () => pForm.locator('button[type="submit"]').click());
+    await expect(page).toHaveURL(/\/beteiligte\/\d+$/);
+    const parteiUrl = page.url();
+
+    await page.goto("/akten");
+    await page.waitForLoadState("networkidle");
+    const aForm = anlegenForm(page);
+    await field(aForm, "titel").fill(titel);
+    await afterAction(page, () => aForm.locator('button[type="submit"]').click());
+    await expect(page).toHaveURL(/\/akten\/\d+$/);
+    await page.waitForLoadState("networkidle");
+
+    // Ohne Anmelder ist „angemeldet“ verweigert
+    const statusForm = page.locator("form:has(button:text('Status ändern'))");
+    await field(statusForm, "status").selectOption("filed");
+    await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
+    await expect(statusForm.getByRole("alert")).toHaveText(
+      "Ohne Anmelder kann die Akte nicht auf „angemeldet“ gesetzt werden.",
+    );
+
+    const vForm = page.locator("form:has(button:text('Beteiligten hinzufügen'))");
+    await field(vForm, "beteiligterId").selectOption({ label: name });
+    await field(vForm, "rolle").selectOption("applicant");
+    await afterAction(page, () => vForm.locator('button[type="submit"]').click());
+    await expect(page.getByText("Anmelder:")).toBeVisible();
+    await field(statusForm, "status").selectOption("filed");
+    await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
+    await expect(page.getByText(/Status: angemeldet/)).toBeVisible();
+
+    // Beteiligter zeigt die Akte und lässt sich nicht löschen
+    await page.goto(parteiUrl);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("link", { name: new RegExp(titel) })).toBeVisible();
+    await afterAction(page, () =>
+      page.getByRole("button", { name: "Beteiligten löschen" }).click(),
+    );
+    await expect(page.locator("form [role=alert]")).toContainText("mit Akten verknüpft");
+    await expect(page).toHaveURL(parteiUrl);
+  });
 });

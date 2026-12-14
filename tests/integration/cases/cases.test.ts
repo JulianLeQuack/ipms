@@ -35,7 +35,19 @@ async function create(input: Record<string, unknown> = GUELTIG, at = T0) {
   const actor = await actorWith("bearbeiter");
   const r = await createCase(actor, input, at);
   if (!r.ok) throw new Error(r.fehler);
+  await addApplicant(r.id);
   return { actor, id: r.id };
+}
+
+/** Anmelder per SQL verknüpft (ohne Protokoll), damit Statuswechsel auf angemeldet möglich ist (REQ-032, 3). */
+async function addApplicant(caseId: number) {
+  const p = await db.pool.query<{ id: number }>(
+    "INSERT INTO parties (name, kind, country) VALUES ('Anmelder AG', 'organisation', 'DE') RETURNING id",
+  );
+  await db.pool.query(
+    "INSERT INTO case_parties (case_id, party_id, role) VALUES ($1, $2, 'applicant')",
+    [caseId, p.rows[0]?.id],
+  );
 }
 
 describe("Akten anlegen", () => {

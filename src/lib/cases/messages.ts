@@ -20,5 +20,10 @@ export const MELDUNG_AKTEN = {
   erloschenNichtAngemeldet:
     "Eine erloschene Akte kann nicht wieder auf „angemeldet“ gesetzt werden.",
   nichtGefunden: "Akte nicht gefunden.",
+  beteiligterNichtGefunden: "Beteiligter nicht gefunden.",
+  rolleUngueltig: "Bitte die Rolle wählen: Anmelder, Erfinder, Vertreter oder Mandant.",
+  verknuepfungVorhanden: "Dieser Beteiligte ist in dieser Akte bereits mit dieser Rolle verknüpft.",
+  verknuepfungNichtGefunden: "Verknüpfung nicht gefunden.",
+  keinAnmelder: "Ohne Anmelder kann die Akte nicht auf „angemeldet“ gesetzt werden.",
   keineTreffer: "Keine Akten gefunden.",
 } as const;
