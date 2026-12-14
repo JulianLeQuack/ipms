@@ -22,7 +22,7 @@ Umsetzt: REQ-…
 <Regeln, die für alle gültigen Eingaben gelten und eigenschaftsbasiert getestet werden, z. B. "Für jede Liste von Aufgaben gilt: Anlegen und Löschen derselben Aufgabe ergibt die Ausgangsliste." Mit REQ-Verweis.>
 
 ## Verfassungs-Check
-- [ ] Einfachheit (Art. 7): keine neue Abstraktion oder Abhängigkeit ohne ADR
+- [ ] Einfachheit (Art. 7): keine neue Abstraktion oder Laufzeit-Abhängigkeit ohne Begründung
 - [ ] Echt vor Attrappe (Art. 6): Mocks nur, wo begründet
 - [ ] Sicher als Standard (Art. 8): Bedrohungsbetrachtung oben
 - [ ] Ehrlich scheitern (Art. 9): Fehlerfälle oben vollständig
