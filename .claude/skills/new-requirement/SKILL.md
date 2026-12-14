@@ -17,24 +17,18 @@ Branch: `feat/REQ-<id>-<kurz>`. PR-Titel: `feat(REQ-…): …`.
 4. Status `active`, Zeile in der Änderungshistorie. Selbstprüfung aus CLAUDE.md durchgehen.
 5. PR nach Template, Größe S nennen.
 
-## Größe M: ein Opus-Durchgang für Spec und Design, ein Review
-1. `spec-architect`, Modus KOMPAKT: Spec und kurzes Design in einem Durchgang. Gib ihm Feature-Ordner, Anforderung und alle bekannten Antworten mit.
-2. Kommen `[KLÄREN]`-Fragen zurück: gesammelt mit den Vorschlägen an den Nutzer, warten, Antworten selbst in die Spec einarbeiten (kein zweiter Opus-Aufruf), Status `approved`.
-   - Verlangen die Projektanweisungen eine Spec-Freigabe: kurze Zusammenfassung, auf "ok" warten.
-3. Tests aus den Kriterien und Test-Eigenschaften selbst schreiben (rot), dann selbst implementieren (grün). Commits `test(REQ-…)`, `feat(REQ-…)`.
-4. `make check`. Status `active`, Änderungshistorie.
-5. `reviewer`, Modus REVIEW. Befunde selbst beheben, `make check` erneut; kein zweites Review, außer der Nutzer will es.
-6. PR nach Template, Größe M nennen.
+## Größe M: der Thread macht alles selbst, ohne Subagents
+1. `spec.md` des Features: Requirement mit EARS-Kriterien inkl. Fehlerfällen. Bei nicht-trivialem Aufbau ein kurzes `design.md` (Ansatz, Fehlertabelle, Sicherheit in einem Satz). Offene Fragen gesammelt an den Nutzer, sonst weiter; Status `approved`. Verlangen die Projektanweisungen eine Spec-Freigabe: kurze Zusammenfassung, auf "ok" warten.
+2. Tests aus den Kriterien (niedrigste sinnvolle Ebene; Akzeptanztests nur für Kernabläufe, siehe CLAUDE.md), dann Code. Commits `test(REQ-…)`, `feat(REQ-…)`.
+3. Betroffene Tests, dann einmal `make check`. Status `active`, Änderungshistorie. Selbstprüfung aus CLAUDE.md.
+4. PR nach Template, Größe M nennen.
 
-## Größe L: voller Ablauf
-1. `spec-architect`, Modus SPEC → Fragen klären → Modus KLÄREN (bis alles `approved`) → Spec-Freigabe, falls verlangt.
-2. `spec-architect`, Modus DESIGN (design.md und tasks.md).
-3. `reviewer`, Modus ANALYSE. Befunde zurück an Schritt 2.
-4. `test-engineer`, Modus A (Tests rot).
-5. `implementer` (Aufgabe für Aufgabe). Nach zwei erfolglosen Versuchen einmal mit Modell-Override `opus`, sonst den Nutzer fragen.
-6. `test-engineer`, Modus C. Rot → zurück zu 5, höchstens zweimal.
-7. Status `active`, Änderungshistorie. `reviewer`, Modus REVIEW.
-8. PR nach Template, Größe L nennen.
+## Größe L: ein Opus-Durchgang für Spec und Design, ein Review
+1. `spec-architect`, Modus KOMPAKT: Spec und Design in einem Durchgang. Gib ihm Feature-Ordner, Anforderung und alle bekannten Antworten mit.
+2. Kommen `[KLÄREN]`-Fragen zurück: gesammelt mit Vorschlägen an den Nutzer, Antworten selbst einarbeiten (kein zweiter Opus-Aufruf), Status `approved`.
+3. Tests und Code selbst schreiben (wie bei M). `make check`, Status `active`, Änderungshistorie.
+4. `reviewer`, Modus REVIEW. Befunde selbst beheben, `make check` erneut; kein zweites Review, außer der Nutzer will es.
+5. PR nach Template, Größe L nennen.
 
 ## Nach dem PR (alle Größen)
-CI prüft Spec-Check, Change-Scope, `make check`, CVE-, Secret- und Code-Scans. Schlägt etwas fehl: Ursache beheben, keine Checks abschwächen, höchstens zwei Versuche, dann den Nutzer fragen und den PR nicht weiter beobachten. Schwachstelle in einer Abhängigkeit: per Update beheben, sonst Risiko im PR beschreiben und fragen. Gefundenes Secret: sofort melden, der Nutzer muss es widerrufen.
+CI prüft Spec-Check, Change-Scope, `make check` und CVE-Scan (Secret-Scan und Container-Test laufen nur auf `main` und wöchentlich). Schlägt etwas fehl: Ursache beheben, keine Checks abschwächen, höchstens ein Versuch, dann den Nutzer fragen und den PR nicht weiter beobachten. Schwachstelle in einer Abhängigkeit: per Update beheben, sonst Risiko im PR beschreiben und fragen. Gefundenes Secret: sofort melden, der Nutzer muss es widerrufen.

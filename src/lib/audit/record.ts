@@ -26,7 +26,11 @@ export const AKTION_TITEL: Record<AuditAction, string> = {
 
 // Objekttypen, die das Gesamtprotokoll im aktuellen Stand kennt (REQ-012, Annahme).
 // Fachdaten-Features ergänzen ihren Typ hier.
-export const OBJEKTTYP_TITEL: Record<string, string> = { login: "Anmeldung", user: "Benutzer" };
+export const OBJEKTTYP_TITEL: Record<string, string> = {
+  login: "Anmeldung",
+  user: "Benutzer",
+  party: "Beteiligter",
+};
 // Nie in einer Historie (REQ-102, 11; REQ-103, 8).
 export const SYSTEMTYPEN = ["login", "user"] as const;
 

@@ -7,10 +7,10 @@ specs/
 ├── product.md             Produktbild, erste Version, Qualitätsziele
 ├── features/<feature>/
 │   ├── spec.md            WAS und WARUM: Requirements mit Akzeptanzkriterien (keine Technik)
-│   ├── design.md          WIE: Architektur, Schnittstellen, Daten, Fehler, Sicherheit, Test-Eigenschaften (ab Größe M)
-│   └── tasks.md           Reihenfolge der Umsetzung, Tests zuerst (nur Größe L; bei M ein Abschnitt in design.md)
+│   ├── design.md          WIE: kurz, nur wenn nötig (bei S nie, bei M nur bei nicht-trivialem Aufbau, bei L immer)
+│   └── tasks.md           Reihenfolge der Umsetzung (nur auf Wunsch bei großen Features; sonst ein Abschnitt in design.md)
 ├── bugs/BUG-<n>-<kurz>.md Fehlerbeschreibung: Ist, Soll, Unverändert
-├── decisions/NNNN-*.md    Architekturentscheidungen (ADR)
+├── decisions/NNNN-*.md    Architekturentscheidungen (ADR, nur selten, siehe CLAUDE.md)
 └── _templates/            Vorlagen für alle Dateien oben
 ```
 

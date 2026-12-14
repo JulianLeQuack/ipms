@@ -2,9 +2,11 @@ name: CI
 # Deterministic checks without Claude: costs GitHub Actions minutes (free on public repos),
 # no Claude tokens. Stack-independent: everything runs through the Makefile.
 # Actions are pinned to full commit SHAs (Dependabot keeps them current).
-# Required status checks for main: "Spec check", "Change scope", "Lint, tests, acceptance, build". Dazu empfohlen: "Container".
+# Required status checks for main: "Spec check", "Change scope", "Lint, tests, acceptance, build". Der Job "Container" läuft nur auf main.
 on:
   pull_request:
+    # edited: Change scope prüft den PR-Titel; ein korrigierter Titel muss neu geprüft werden
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -78,6 +80,8 @@ jobs:
 
   container:
     name: Container
+    # Teurer Container-Test: nicht in jedem PR, nur nach dem Merge auf main (ADR 0006).
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

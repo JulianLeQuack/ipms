@@ -12,7 +12,7 @@ Verhalten, das nicht in einer Spec steht, wird nicht gebaut. Ändert sich Verhal
 Unklares wird mit `[KLÄREN: konkrete Frage]` markiert und vor der Freigabe geklärt. Keine Annahme ohne Kennzeichnung `Annahme:`.
 
 ## Artikel 4: Test zuerst
-Keine Implementierung, bevor Tests für die Akzeptanzkriterien existieren und aus dem richtigen Grund fehlschlagen. Reihenfolge: Schnittstellen- und Vertragstests, dann Integration, dann Akzeptanz, dann Unit.
+Bei Bugfixes und Logik gibt es den Test vor der Implementierung und er schlägt aus dem richtigen Grund fehl. Bei reiner Oberfläche und Texten dürfen Test und Code zusammen entstehen. Tests laufen auf der niedrigsten sinnvollen Ebene; Akzeptanztests nur für Kernabläufe (siehe CLAUDE.md, ADR 0006).
 
 ## Artikel 5: Fehlerfälle sind Anforderungen
 Jedes Requirement mit Eingaben, Zuständen oder externen Abhängigkeiten hat mindestens ein Kriterium für den Fehlerfall (`FALLS …, DANN SOLL …`): ungültige Eingaben, Grenzwerte, fehlende Verbindung, leere Daten, Nebenläufigkeit.
@@ -21,10 +21,10 @@ Jedes Requirement mit Eingaben, Zuständen oder externen Abhängigkeiten hat min
 Tests laufen gegen echte Abhängigkeiten, wo das in der Umgebung möglich ist (echte Datenbank, echtes Dateisystem). Mocks nur für Dienste, die nicht verfügbar oder nicht deterministisch sind, und dann mit Vertragstest.
 
 ## Artikel 7: Einfachheit
-Die einfachste Lösung, die die Spec erfüllt. Keine spekulativen Features, keine Abstraktion "für später", Framework-Funktionen direkt nutzen statt sie zu umhüllen. Jede neue Abhängigkeit braucht ein ADR.
+Die einfachste Lösung, die die Spec erfüllt. Keine spekulativen Features, keine Abstraktion "für später", Framework-Funktionen direkt nutzen statt sie zu umhüllen. Jede neue Laufzeit-Abhängigkeit wird im PR begründet; mit Architekturwirkung braucht sie ein ADR.
 
 ## Artikel 8: Sicher als Standard
-Eingaben von außen werden validiert. Secrets liegen nie im Repo. Für jedes Feature mit Eingaben, Daten oder Netzwerk enthält `design.md` eine kurze Bedrohungsbetrachtung. Gemeldete Schwachstellen in Abhängigkeiten werden vor neuen Features behoben.
+Eingaben von außen werden validiert. Secrets liegen nie im Repo. Für Features mit Eingaben, Daten oder Netzwerk steht in `design.md` bzw. im Spec-Abschnitt eine kurze Bedrohungsbetrachtung (ein paar Sätze). Gemeldete Schwachstellen in Abhängigkeiten werden vor neuen Features behoben.
 
 ## Artikel 9: Beobachtbar und ehrlich scheitern
 Fehler werden behandelt oder mit Kontext weitergegeben, nie stillschweigend verschluckt. Nutzer bekommen verständliche Fehlermeldungen, Entwickler genug Information zur Diagnose.

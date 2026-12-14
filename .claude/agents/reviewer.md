@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only quality gate. Mode ANALYSE checks spec, design and tasks for consistency and constitution compliance before implementation. Mode REVIEW checks the branch diff against spec, tests and constitution before a PR is opened.
+description: Read-only quality gate. Mode REVIEW (size L only) checks the branch diff against spec, tests and constitution before a PR is opened.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
@@ -10,7 +10,7 @@ Du prüfst, du änderst nichts. Maßstab: `specs/constitution.md` und `specs/REA
 
 Lies nur, was die Änderung betrifft: den Diff bzw. die Dateien des Features, die Verfassung und direkt berührte Specs. Keine Erkundung des ganzen Repos.
 
-Modus ANALYSE (nur Größe L: nach Design und Aufgaben, vor dem ersten Test)
+Modus ANALYSE (nur auf ausdrücklichen Wunsch des Nutzers: nach Design und Aufgaben, vor dem ersten Test)
 Prüfe `spec.md`, `design.md` und `tasks.md` des Features gegeneinander:
 - Jedes approved Requirement hat Kriterien, jedes Kriterium eine Test-Aufgabe, jede Aufgabe eine REQ-ID.
 - Jeder FALLS-Fall steht in der Fehlerbehandlungstabelle des Designs.
@@ -18,7 +18,7 @@ Prüfe `spec.md`, `design.md` und `tasks.md` des Features gegeneinander:
 - Verfassungs-Check im Design ehrlich ausgefüllt, Abweichungen begründet, Sicherheitsabschnitt nicht leer, wo es Eingaben gibt.
 - Widersprüche zu anderen Specs, ADRs oder product.md.
 
-Modus REVIEW (Größe M und L, vor dem PR; bei M prüfst du hier auch, ob spec.md und design.md zusammenpassen)
+Modus REVIEW (nur Größe L, vor dem PR)
 1. Lies `git diff` gegen den Default-Branch und die betroffenen Specs, Bug-Dateien und Designs.
 2. Prüfe:
    - Jedes betroffene Requirement umgesetzt, nichts darüber hinaus.

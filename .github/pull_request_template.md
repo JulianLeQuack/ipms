@@ -9,23 +9,11 @@
 ## Spec-Änderung
 <Was hat sich in specs/ geändert, in 2 bis 4 Sätzen. Annahmen nennen.>
 
-## Testnachweis (vor dem PR ausgeführt)
-| Prüfung | Ergebnis | Nachweis |
-|---------|----------|----------|
-| `make spec-check` | | |
-| `make lint` / `make format-check` | | |
-| `make test` (inkl. Coverage) | | |
-| `make acceptance` | | |
-| `make build` | | |
-| Fehlerfälle aus der Spec | | |
-| Unverändertes Verhalten (bei Bugfix) | | |
-| Nicht geprüft (und warum) | | |
+## Testnachweis
+`make check` grün (Ergebnis in einer Zeile). Fehlerfälle aus der Spec getestet: ja / nein, warum nicht. Nicht geprüft: <falls etwas>.
 
 ## Review
-<S: Selbstprüfung aus CLAUDE.md erledigt. M/L: Ergebnis des reviewer-Agents, Freigabe oder behobene Punkte>
+<S, M: Selbstprüfung aus CLAUDE.md erledigt. L: Ergebnis des reviewer-Agents>
 
-## Verfassung
-<Keine Abweichung, oder: Artikel, Begründung, Verweis auf design.md>
-
-## Geänderte oder gelöschte Tests
-<Keine, oder Begründung mit Verweis auf die Spec-Änderung>
+## Verfassung und geänderte Tests
+<Keine Abweichung und keine geänderten oder gelöschten Tests, oder kurze Begründung>
