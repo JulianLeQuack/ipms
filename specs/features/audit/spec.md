@@ -49,7 +49,7 @@ Akzeptanzkriterien:
 ### REQ-012: Gesamtprotokoll für Admins
 Status: active
 
-Admins sehen alle Einträge (Fachdaten, Benutzerkonten und Anmeldeereignisse) in einer Liste und grenzen sie nach Benutzer, Zeitraum und Objekttyp ein. Andere Rollen haben keinen Zugang.
+Admins sehen alle Einträge (Fachdaten, Benutzerkonten und Anmeldeereignisse) in einer Liste und grenzen sie nach Benutzer, betroffenem Konto, Zeitraum und Objekttyp ein. Andere Rollen haben keinen Zugang.
 
 Annahme: Zeitpunkte werden in der gesetzlichen Zeit Deutschlands (mit Sommerzeit) als TT.MM.JJJJ HH:MM:SS angezeigt; die Grenzen eines Zeitraums sind ganze Kalendertage in dieser Zeit.
 Annahme: Benutzer werden mit ihrer E-Mail-Adresse angezeigt; zur Auswahl stehen alle Benutzer, auch deaktivierte.
@@ -57,7 +57,7 @@ Annahme: Der Filter nach Benutzer erfasst auch fehlgeschlagene Anmeldungen, dere
 Annahme: Zur Auswahl als Objekttyp stehen nur Typen, die die Anwendung im jeweiligen Stand kennt (zunächst "Anmeldung" und "Benutzer", ab den Fachdaten-Features deren Typen).
 Annahme: Die Liste zeigt 50 Einträge je Seite.
 Annahme: Geblättert wird zu älteren Einträgen und zurück zur ersten Seite; Seitenzahlen werden nicht angezeigt, zurück zur vorigen Seite geht über den Browser.
-Annahme: "Einträge dieses Benutzers" sind Einträge, bei denen er der handelnde Benutzer ist, nicht solche, in denen sein Konto das geänderte Objekt ist.
+Annahme: "Einträge dieses Benutzers" sind Einträge, bei denen er der handelnde Benutzer ist, nicht solche, in denen sein Konto das geänderte Objekt ist. Diese zeigt der Filter "Betroffenes Konto" (Kriterium 18); beide Filter sind unabhängig und kombinierbar.
 
 Akzeptanzkriterien:
 1. WENN ein Admin das Gesamtprotokoll öffnet, DANN SOLL das System die Einträge nach Zeitpunkt absteigend zeigen, bei gleichem Zeitpunkt den später gespeicherten zuerst.
@@ -77,6 +77,7 @@ Akzeptanzkriterien:
 15. FALLS während des Blätterns neue Einträge entstehen, DANN SOLL das System auf den folgenden Seiten keinen Eintrag doppelt zeigen und keinen beim Öffnen der ersten Seite vorhandenen auslassen.
 16. FALLS ein angemeldeter Benutzer ohne Rolle Admin das Gesamtprotokoll aufruft, DANN SOLL das System dies serverseitig ablehnen und keine Einträge zeigen.
 17. FALLS die Datenbank nicht erreichbar ist, DANN SOLL das System eine verständliche Fehlermeldung zeigen und keine unvollständige Liste als Ergebnis anzeigen.
+18. WENN ein Admin nach einem betroffenen Konto filtert, DANN SOLL das System nur Einträge zeigen, deren Objekt dieses Benutzerkonto ist (Objekttyp "Benutzer"), unabhängig vom handelnden Benutzer; FALLS das Konto nicht existiert, DANN SOLL das System eine verständliche Fehlermeldung zeigen und keine Einträge anzeigen.
 
 ### REQ-013: Anmeldeereignisse protokollieren
 Status: active
@@ -188,3 +189,4 @@ Keine.
 | 2026-12-11 | Klärung eingearbeitet (Julian): Abnahme von REQ-010 und REQ-104 an Beispielobjekten in Tests, Fachdaten-Features weisen mit eigenen Kriterien nach; Benutzerkonten werden protokolliert (REQ-102, neu Kriterien 10 und 11, Objekttyp "Benutzer" in REQ-012); Ausfall des Eintrags bei Fehlversuch und Sperre blockiert die Anmeldung ohne Zählung, Abmeldung wird trotzdem durchgeführt, Fehler nur im Betriebsprotokoll (REQ-103.7 präzisiert); nur gültige E-Mail gespeichert, sonst "ungültige Eingabe"; Umfang der Akten-Historie (REQ-104, neu Kriterien 8 und 9); Ziel um Benutzerkonten ergänzt; alle freigegeben | REQ-010, REQ-011, REQ-012, REQ-102, REQ-103, REQ-104 | |
 | 2026-12-11 | Befunde der Analyse vor dem Code: REQ-102 neu Kriterium 12 (Aktion ohne Wertänderung erzeugt keinen Eintrag); REQ-103 neu Kriterium 9 (mehrfaches Abmelden nur ein Eintrag) mit Annahme; REQ-103 Satz zum Passwort im E-Mail-Feld abgeschwächt, Annahme zu Passwörtern in E-Mail-Form (Bezug REQ-013, 5 und REQ-090, 2); REQ-012 Annahmen zum Blättern und zum Benutzerfilter. Bestätigung durch Julian im PR | REQ-012, REQ-102, REQ-103 | |
 | 2026-12-11 | Umgesetzt und getestet, Status active | REQ-010, REQ-011, REQ-012, REQ-013, REQ-102, REQ-103, REQ-104 | |
+| 2026-12-14 | REQ-012 Kriterium 18: Filter nach betroffenem Konto (Größe S, Wunsch Julian) | REQ-012 | |
