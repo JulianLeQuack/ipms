@@ -8,9 +8,8 @@ export const ROLLEN_TITEL: Record<Role, string> = {
 
 export const ROLLEN_ALLE: readonly Role[] = ["admin", "bearbeiter", "lesen"];
 export const ROLLEN_ADMIN: readonly Role[] = ["admin"];
-// Keine Konstante für "schreibende Rollen": dieses Feature hat außer der Benutzerverwaltung
-// (nur Admin), dem Pflicht-Passwortwechsel und dem Abmelden keine ändernden Aktionen.
-// Spätere Features legen ihre Rollenlisten selbst fest.
+/** Rollen, die Fachdaten (Beteiligte, später Akten usw.) ändern dürfen; "lesen" sieht nur. */
+export const ROLLEN_BEARBEITEN: readonly Role[] = ["admin", "bearbeiter"];
 
 export type SessionUser = {
   id: number;

@@ -79,6 +79,9 @@ describe("Prüfregel requireRole / requireApiRole", () => {
       "src/app/_auth/abmelden.ts",
       "src/app/api/sitzung/route.ts",
       "src/app/(geschuetzt)/protokoll/page.tsx",
+      "src/app/(geschuetzt)/beteiligte/page.tsx",
+      "src/app/(geschuetzt)/beteiligte/[id]/page.tsx",
+      "src/app/(geschuetzt)/beteiligte/actions.ts",
     ]) {
       expect(found, `${expected} fehlt oder wird nicht erkannt`).toContain(expected);
     }
