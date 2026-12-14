@@ -96,19 +96,32 @@ export async function listAuditEntries(
       if (!rows[0]) return { ok: false as const, fehler: [MELDUNG_AUDIT.benutzerUnbekannt] };
       email = rows[0].email;
     }
+    if (filter.kontoId != null) {
+      const { rows } = await client.query("SELECT 1 FROM users WHERE id = $1", [filter.kontoId]);
+      if (!rows[0]) return { ok: false as const, fehler: [MELDUNG_AUDIT.benutzerUnbekannt] };
+    }
     const run = async (c: string | null): Promise<Row[]> => {
       const { rows } = await client.query<Row>(
         `SELECT ${SELECT_COLUMNS}
          FROM audit_log
          WHERE ($1::int IS NULL OR actor_id = $1
                 OR (actor_id IS NULL AND action = 'login_failed' AND actor_label = $2::text))
+           AND ($7::int IS NULL OR (object_type = 'user' AND object_id = $7))
            AND ($3::text IS NULL OR object_type = $3)
            AND ($4::date IS NULL OR occurred_at >= ($4::date)::timestamp AT TIME ZONE 'Europe/Berlin')
            AND ($5::date IS NULL OR occurred_at < ($5::date + 1)::timestamp AT TIME ZONE 'Europe/Berlin')
            AND ($6::bigint IS NULL OR (occurred_at, id) < (SELECT occurred_at, id FROM audit_log WHERE id = $6::bigint))
          ORDER BY occurred_at DESC, id DESC
          LIMIT ${SEITENGROESSE + 1}`,
-        [filter.benutzerId, email, filter.objektTyp, filter.von, filter.bis, c],
+        [
+          filter.benutzerId,
+          email,
+          filter.objektTyp,
+          filter.von,
+          filter.bis,
+          c,
+          filter.kontoId ?? null,
+        ],
       );
       return rows;
     };

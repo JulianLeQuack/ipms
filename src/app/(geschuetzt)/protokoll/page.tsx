@@ -55,6 +55,21 @@ export default async function ProtokollSeite({ searchParams }: { searchParams: P
         </p>
         <p>
           <label>
+            Betroffenes Konto
+            <br />
+            <select name="konto" defaultValue={parsed.roh.konto}>
+              <option value="">Alle</option>
+              {users.map((u) => (
+                <option key={u.id} value={String(u.id)}>
+                  {u.email}
+                  {u.active ? "" : " (deaktiviert)"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </p>
+        <p>
+          <label>
             Objekttyp
             <br />
             <select name="typ" defaultValue={parsed.roh.typ}>

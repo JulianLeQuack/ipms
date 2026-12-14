@@ -8,6 +8,7 @@ const db = setupTestDb();
 
 type Filter = {
   benutzerId: number | null;
+  kontoId?: number | null;
   objektTyp: string | null;
   von: string | null;
   bis: string | null;
@@ -234,6 +235,34 @@ describe("Gesamtprotokoll: Filter", () => {
     await db.insertAuditEntry({ occurredAt: t, objectType: "beispiel", objectLabel: "b" });
     expect(labels(await page({ objektTyp: "login" }))).toEqual(["l"]);
     expect(labels(await page({ objektTyp: "user" })).sort()).toEqual(["u1", "u2"]);
+  });
+
+  it("REQ-012: [18] Konto-Filter zeigt Änderungen am Konto, unabhängig vom Handelnden; Handelnden-Filter bleibt unverändert", async () => {
+    const admin = await db.insertUser();
+    const u1 = await db.insertUser();
+    const u2 = await db.insertUser();
+    const t = at("2026-03-10T10:00:00Z");
+    const e = (actorId: number, objectType: string, objectId: number, label: string) =>
+      db.insertAuditEntry({ occurredAt: t, actorId, objectType, objectId, objectLabel: label });
+    await e(admin.id, "user", u1.id, "konto1-durch-admin");
+    await e(u2.id, "user", u1.id, "konto1-durch-u2");
+    await e(admin.id, "user", u2.id, "konto2");
+    await e(u1.id, "user", u2.id, "u1-handelt-an-konto2");
+    await e(admin.id, "beispiel", u1.id, "anderer-typ-gleiche-id");
+    expect(labels(await page({ kontoId: u1.id })).sort()).toEqual([
+      "konto1-durch-admin",
+      "konto1-durch-u2",
+    ]);
+    expect(labels(await page({ kontoId: u2.id, benutzerId: u1.id }))).toEqual([
+      "u1-handelt-an-konto2",
+    ]);
+    expect(labels(await page({ benutzerId: u1.id }))).toEqual(["u1-handelt-an-konto2"]);
+  });
+
+  it("REQ-012: [18] nicht existierendes Konto: Fehlermeldung, keine Einträge", async () => {
+    const actor = await adminActor();
+    const result = await listAuditEntries(actor, { ...KEIN_FILTER, kontoId: 999999 }, null);
+    expect(result).toEqual({ ok: false, fehler: ["Der gewählte Benutzer existiert nicht."] });
   });
 
   it("REQ-012: [8] mehrere Filter: nur Einträge, die alle erfüllen", async () => {

@@ -2,12 +2,14 @@ import { MELDUNG_AUDIT } from "./messages";
 
 export type ProtokollFilter = {
   benutzerId: number | null;
+  /** Betroffenes Konto: Einträge mit Objekttyp "user" und dieser Objekt-ID. */
+  kontoId?: number | null;
   objektTyp: string | null;
   von: string | null;
   bis: string | null;
 };
 
-type Roh = Record<"benutzer" | "typ" | "von" | "bis", string>;
+type Roh = Record<"benutzer" | "konto" | "typ" | "von" | "bis", string>;
 type Params = Record<string, string | string[] | undefined>;
 
 const MAX_INT = 2_147_483_647;
@@ -48,18 +50,33 @@ export function parseProtokollFilter(
   };
   const roh: Roh = {
     benutzer: text("benutzer"),
+    konto: text("konto"),
     typ: text("typ"),
     von: text("von"),
     bis: text("bis"),
   };
   const fehler: string[] = [];
-  const filter: ProtokollFilter = { benutzerId: null, objektTyp: null, von: null, bis: null };
+  const filter: ProtokollFilter = {
+    benutzerId: null,
+    kontoId: null,
+    objektTyp: null,
+    von: null,
+    bis: null,
+  };
 
   const benutzer = roh.benutzer.trim();
   if (multi.has("benutzer")) fehler.push(MELDUNG_AUDIT.benutzerUnbekannt);
   else if (benutzer !== "") {
     if (/^[0-9]{1,10}$/.test(benutzer) && Number(benutzer) <= MAX_INT && Number(benutzer) >= 0) {
       filter.benutzerId = Number(benutzer);
+    } else fehler.push(MELDUNG_AUDIT.benutzerUnbekannt);
+  }
+
+  const konto = roh.konto.trim();
+  if (multi.has("konto")) fehler.push(MELDUNG_AUDIT.benutzerUnbekannt);
+  else if (konto !== "") {
+    if (/^[0-9]{1,10}$/.test(konto) && Number(konto) <= MAX_INT && Number(konto) >= 0) {
+      filter.kontoId = Number(konto);
     } else fehler.push(MELDUNG_AUDIT.benutzerUnbekannt);
   }
 

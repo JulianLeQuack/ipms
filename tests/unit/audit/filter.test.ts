@@ -52,28 +52,51 @@ describe("parseGermanDate", () => {
 });
 
 describe("parseProtokollFilter", () => {
+  it.each(["abc", "-1", "99999999999"])(
+    "REQ-012: [18] ungültiges Konto %j wird abgelehnt",
+    (konto) => {
+      const result = parse({ konto });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.fehler).toEqual([BENUTZER]);
+    },
+  );
+
   it("REQ-012: [4, 5, 7] ohne Parameter und mit leeren Werten gibt es keinen Filter", () => {
     for (const params of [{}, { benutzer: "", typ: "", von: "", bis: "" }, { von: "   " }]) {
       const result = parse(params);
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(result.filter).toEqual({ benutzerId: null, objektTyp: null, von: null, bis: null });
+        expect(result.filter).toEqual({
+          benutzerId: null,
+          kontoId: null,
+          objektTyp: null,
+          von: null,
+          bis: null,
+        });
       }
     }
   });
 
   it("REQ-012: [4, 5, 7, 8] gültige Werte werden übernommen, roh enthält die eingegebenen Texte", () => {
-    const result = parse({ benutzer: "12", typ: "user", von: "01.02.2026", bis: "28.02.2026" });
+    const result = parse({
+      benutzer: "12",
+      konto: "7",
+      typ: "user",
+      von: "01.02.2026",
+      bis: "28.02.2026",
+    });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.filter).toEqual({
       benutzerId: 12,
+      kontoId: 7,
       objektTyp: "user",
       von: "2026-02-01",
       bis: "2026-02-28",
     });
     expect(result.roh).toEqual({
       benutzer: "12",
+      konto: "7",
       typ: "user",
       von: "01.02.2026",
       bis: "28.02.2026",
@@ -135,7 +158,13 @@ describe("parseProtokollFilter", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect([...result.fehler].sort()).toEqual([BENUTZER, BIS, TYP, VON].sort());
-    expect(result.roh).toEqual({ benutzer: "abc", typ: "foo", von: "31.02.2026", bis: "x" });
+    expect(result.roh).toEqual({
+      benutzer: "abc",
+      konto: "",
+      typ: "foo",
+      von: "31.02.2026",
+      bis: "x",
+    });
   });
 
   it("REQ-012: [13] die Liste der bekannten Typen bestimmt, was gültig ist", () => {
