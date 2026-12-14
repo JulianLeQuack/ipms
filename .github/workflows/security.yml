@@ -48,6 +48,8 @@ jobs:
 
   secrets:
     name: Secret scan (Gitleaks)
+    # Nicht in jedem PR: nur nach dem Merge auf main und wöchentlich (ADR 0006).
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
