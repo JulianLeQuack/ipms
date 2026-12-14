@@ -1,0 +1,24 @@
+// Meldungstexte der Akten (Art. 14: Deutsch).
+export const MELDUNG_AKTEN = {
+  typUngueltig: "Bitte den Typ wählen: Patent, Marke, Gebrauchsmuster oder Design.",
+  titelLeer: "Bitte einen Titel angeben.",
+  titelZuLang: "Der Titel darf höchstens 300 Zeichen lang sein.",
+  landUngueltig: "Bitte ein gültiges Land wählen.",
+  aktenzeichenZuLang: "Das Aktenzeichen darf höchstens 100 Zeichen lang sein.",
+  anmeldedatumUngueltig:
+    "Das Anmeldedatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.",
+  veroeffentlichungUngueltig:
+    "Das Veröffentlichungsdatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.",
+  erteilungUngueltig:
+    "Das Erteilungsdatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.",
+  veroeffentlichungVorAnmeldung:
+    "Das Veröffentlichungsdatum darf nicht vor dem Anmeldedatum liegen.",
+  aktenzeichenVergeben: "Dieses amtliche Aktenzeichen ist im gewählten Land bereits vergeben.",
+  statusUngueltig: "Bitte einen gültigen Status wählen.",
+  statusdatumUngueltig:
+    "Das Statusdatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.",
+  erloschenNichtAngemeldet:
+    "Eine erloschene Akte kann nicht wieder auf „angemeldet“ gesetzt werden.",
+  nichtGefunden: "Akte nicht gefunden.",
+  keineTreffer: "Keine Akten gefunden.",
+} as const;

@@ -1,0 +1,91 @@
+import { expect, test } from "@playwright/test";
+import { createUser, uniqueEmail } from "./support/db";
+import { afterAction, field, loginToHome } from "./support/ui";
+
+function anlegenForm(page: import("@playwright/test").Page) {
+  return page.locator("form:has(button:text('Akte anlegen'))");
+}
+
+test.describe("Akten", () => {
+  test("REQ-030: [1, 6] REQ-031: [1, 2] REQ-034: [1, 2, 3] Bearbeiter legt an, ändert den Status, findet und filtert; Lesen sieht nur", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    const titel = `Verfahren ${uniqueEmail("a")}`;
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+    await page.goto("/akten");
+    await page.waitForLoadState("networkidle");
+
+    const form = anlegenForm(page);
+    await field(form, "typ").selectOption("trademark");
+    await field(form, "titel").fill(titel);
+    await field(form, "land").selectOption("AT");
+    await field(form, "anmeldedatum").fill("01.02.2026");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(page).toHaveURL(/\/akten\/\d+$/);
+    await expect(page.getByRole("heading", { name: new RegExp(titel) })).toBeVisible();
+    await expect(page.getByText(/Status: in Vorbereitung/)).toBeVisible();
+    const detailUrl = page.url();
+
+    // Status ändern, Erloschen ist danach nicht mehr auf angemeldet setzbar
+    await page.waitForLoadState("networkidle");
+    const statusForm = page.locator("form:has(button:text('Status ändern'))");
+    await field(statusForm, "status").selectOption("lapsed");
+    await field(statusForm, "statusdatum").fill("05.03.2026");
+    await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
+    await expect(page.getByText("Status: erloschen (seit 05.03.2026)")).toBeVisible();
+    await field(statusForm, "status").selectOption("filed");
+    await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
+    await expect(statusForm.getByRole("alert")).toHaveText(
+      "Eine erloschene Akte kann nicht wieder auf „angemeldet“ gesetzt werden.",
+    );
+
+    // Suchen und filtern, mit Hinweis ohne Treffer
+    await page.goto("/akten");
+    const suche = page.getByRole("search");
+    await field(suche, "suche").fill(titel.toUpperCase());
+    await field(suche, "typ").selectOption("trademark");
+    await page.getByRole("button", { name: "Suchen" }).click();
+    await expect(
+      page.getByRole("row", { name: new RegExp(`${titel}.*Marke.*Österreich.*erloschen`) }),
+    ).toBeVisible();
+    await field(suche, "typ").selectOption("patent");
+    await page.getByRole("button", { name: "Suchen" }).click();
+    await expect(page.getByText("Keine Akten gefunden.")).toBeVisible();
+
+    // Lesen sieht, ändert nichts
+    await page.context().clearCookies();
+    const lesen = await createUser({ role: "lesen" });
+    await loginToHome(page, lesen.email, lesen.password);
+    await page.goto(detailUrl);
+    await expect(page.getByRole("heading", { name: new RegExp(titel) })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Status ändern" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Änderungen speichern" })).toHaveCount(0);
+    await page.goto("/akten");
+    await expect(page.getByRole("button", { name: "Akte anlegen" })).toHaveCount(0);
+  });
+
+  test("REQ-030: [2, 3] ungültige Eingaben zeigen eine Meldung und speichern nichts", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+    await page.goto("/akten");
+    await page.waitForLoadState("networkidle");
+    const form = anlegenForm(page);
+    const vorher = await page.getByRole("link", { name: /^\d{4}-\d{4}$/ }).count();
+
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(form.getByRole("alert")).toHaveText("Bitte einen Titel angeben.");
+
+    await field(form, "titel").fill("Ungültige Akte");
+    await field(form, "anmeldedatum").fill("10.03.2026");
+    await field(form, "veroeffentlichungsdatum").fill("09.03.2026");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(form.getByRole("alert")).toHaveText(
+      "Das Veröffentlichungsdatum darf nicht vor dem Anmeldedatum liegen.",
+    );
+    await expect(page).toHaveURL(/\/akten$/);
+    await expect(page.getByRole("link", { name: /^\d{4}-\d{4}$/ })).toHaveCount(vorher);
+  });
+});
