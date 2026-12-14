@@ -11,24 +11,37 @@ Alle Schutzrechte einer Organisation sind als Akten mit Typ, Land, Status und Ak
 ## Requirements
 
 ### REQ-030: Akte anlegen und ändern
-Status: draft
+Status: active
 
-Eine Akte hat interne Nummer, Typ (Patent, Marke, Gebrauchsmuster, Design), Titel, Land, Status und optional Anmelde-, Veröffentlichungs- und Erteilungsdaten.
+Eine Akte hat interne Nummer, Typ (Patent, Marke, Gebrauchsmuster, Design), Titel, Land, Status und optional amtliches Aktenzeichen sowie Anmelde-, Veröffentlichungs- und Erteilungsdatum. Anlegen und ändern dürfen Admin und Bearbeiter; die Rolle Lesen sieht Akten nur.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter eine Akte mit Typ, Titel und Land anlegt, DANN SOLL das System sie mit eindeutiger interner Nummer speichern.
+1. WENN ein Bearbeiter eine Akte mit Typ, Titel und Land anlegt, DANN SOLL das System sie mit eindeutiger interner Nummer speichern, mit Status in Vorbereitung.
 2. FALLS Typ, Titel oder Land fehlen, DANN SOLL das System das Speichern ablehnen.
 3. FALLS das Veröffentlichungsdatum vor dem Anmeldedatum liegt, DANN SOLL das System das Speichern ablehnen.
 4. FALLS ein amtliches Aktenzeichen im selben Land bereits vergeben ist, DANN SOLL das System das Speichern ablehnen.
+5. FALLS der Titel länger als 300 Zeichen ist, das Land kein gültiger ISO-Ländercode (zwei Buchstaben) ist, der Typ unbekannt ist, das Aktenzeichen länger als 100 Zeichen ist oder ein Datum kein gültiges Datum im Format TT.MM.JJJJ ist, DANN SOLL das System das Speichern ablehnen.
+6. WENN ein Bearbeiter die Daten einer Akte ändert und gültig speichert, DANN SOLL das System die neuen Werte übernehmen; der Status ändert sich dabei nicht (siehe REQ-031).
+7. FALLS die zu ändernde Akte nicht (mehr) existiert, DANN SOLL das System die Änderung mit einem Hinweis ablehnen.
+8. FALLS ein Benutzer mit der Rolle Lesen eine Akte anlegt oder ändert, DANN SOLL das System dies serverseitig ablehnen.
+9. WENN eine Akte angelegt oder geändert wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt sowie altem und neuem Wert protokollieren (Audit-Log, REQ-010).
+10. FALLS der Protokolleintrag nicht gespeichert werden kann, DANN SOLL das System die Änderung nicht speichern.
+
+Annahmen: Die interne Nummer lautet Jahr und laufende Nummer, z. B. `2026-0001`; das Jahr ist das des Anlegens, die Zählung beginnt je Jahr bei 1, Nummern werden nicht wiederverwendet. Titel und Aktenzeichen werden an den Rändern von Leerraum befreit. Marken haben in der ersten Version kein Feld für Nizza-Klassen. Eine Akte löschen ist nicht Teil der ersten Version (Akten werden zurückgenommen oder erlöschen).
 
 ### REQ-031: Status einer Akte
-Status: draft
+Status: active
 
 Der Status folgt einer festen Liste: in Vorbereitung, angemeldet, erteilt bzw. eingetragen, abgelehnt, zurückgenommen, erloschen.
 
 Akzeptanzkriterien:
 1. WENN ein Bearbeiter den Status ändert, DANN SOLL das System den neuen Status mit Datum speichern.
 2. FALLS der Status einer erloschenen Akte auf angemeldet gesetzt wird, DANN SOLL das System dies ablehnen.
+3. FALLS der gewählte Status nicht in der Liste steht oder das Statusdatum kein gültiges Datum ist, DANN SOLL das System die Änderung ablehnen.
+4. WENN der Status einer Akte geändert wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt sowie altem und neuem Wert protokollieren; kann der Eintrag nicht gespeichert werden, SOLL die Änderung nicht gespeichert werden.
+5. FALLS ein Benutzer mit der Rolle Lesen den Status ändert, DANN SOLL das System dies serverseitig ablehnen.
+
+Annahme: Das Statusdatum ist das Datum des Statuswechsels; ohne Angabe gilt der heutige Tag. Beim Anlegen gilt der Status in Vorbereitung mit dem Tag des Anlegens.
 
 ### REQ-032: Beteiligte an Akten
 Status: draft
@@ -50,23 +63,32 @@ Akzeptanzkriterien:
 2. FALLS eine Akte bereits einer anderen Familie angehört, DANN SOLL das System die Zuordnung ablehnen, bis sie dort entfernt wurde.
 
 ### REQ-034: Akten suchen und filtern
-Status: draft
+Status: active
 
-Die Aktenliste ist nach Text, Typ, Land und Status filterbar.
+Die Aktenliste ist nach Text, Typ, Land und Status filterbar. Alle angemeldeten Rollen dürfen suchen.
 
 Akzeptanzkriterien:
-1. WENN ein Benutzer einen Suchbegriff eingibt, DANN SOLL das System Akten zeigen, deren Titel, interne Nummer oder amtliches Aktenzeichen den Begriff enthält.
+1. WENN ein Benutzer einen Suchbegriff eingibt, DANN SOLL das System Akten zeigen, deren Titel, interne Nummer oder amtliches Aktenzeichen den Begriff enthält, ohne Beachtung der Groß- und Kleinschreibung.
 2. FALLS kein Treffer vorliegt, DANN SOLL das System eine leere Liste mit Hinweis zeigen.
+3. WENN ein Benutzer nach Typ, Land oder Status filtert, DANN SOLL das System nur Akten zeigen, die allen gewählten Filtern und dem Suchbegriff entsprechen.
+4. WENN der Suchbegriff die Zeichen `%`, `_` oder `\` enthält, DANN SOLL das System sie als gewöhnlichen Text behandeln.
+5. FALLS ein Filterwert unbekannt ist, DANN SOLL das System ihn ignorieren und alle Werte dieses Filters zeigen.
+
+Annahme: Die Liste ist nach interner Nummer absteigend sortiert (neueste zuerst).
 
 ## Nicht Teil dieses Features
 - Automatische Übernahme von Amtsdaten
 - Priorität und Unterlagen im Detail (Prioritätsansprüche)
 - Kosten und Rechnungen
+- Akten löschen, Nizza-Klassen, Teilanmeldungen und Abzweigungen (erste Version)
+
+## Bedrohungsbetrachtung
+Schutzrechtsdaten sind vertraulich, auch vor der Anmeldung (Art. 11): Alle Seiten und Aktionen prüfen Anmeldung und Rolle auf dem Server. Eingaben werden validiert, Suche und Filter laufen über Parameter (kein SQL aus Eingaben), Ausgaben werden von React maskiert.
 
 ## Offene Fragen
-- [KLÄREN: Soll es eine eigene Akte-Art für Marken mit Klassen (Nizza) geben oder genügt ein Textfeld?]
-- [KLÄREN: Wie sieht das Schema der internen Nummer aus (Vorschlag: Jahr plus laufende Nummer)?]
-- [KLÄREN: Sind Teilanmeldungen und Abzweigungen in der ersten Version nötig?]
+Entschieden als Annahmen (siehe REQ-030): keine Nizza-Klassen, interne Nummer Jahr plus laufende Nummer, keine Teilanmeldungen und Abzweigungen in der ersten Version.
+
+Umsetzung in Teilen: Teil 1 (dieser Stand) REQ-030, 031, 034; Teil 2 REQ-032 mit REQ-023 (Beteiligte an Akten, Löschschutz); Teil 3 REQ-033 (Familien).
 
 ## Prüfliste vor der Freigabe
 - [ ] Keine `[KLÄREN: …]` mehr offen
@@ -80,3 +102,4 @@ Akzeptanzkriterien:
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
+| 2026-12-14 | Teil 1 umgesetzt: REQ-030, 031, 034 mit Rollen, Protokoll, Grenzwerten und Annahmen; offene Fragen als Annahmen entschieden | REQ-030, 031, 034 | dieser PR |

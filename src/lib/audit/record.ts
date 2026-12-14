@@ -30,6 +30,7 @@ export const OBJEKTTYP_TITEL: Record<string, string> = {
   login: "Anmeldung",
   user: "Benutzer",
   party: "Beteiligter",
+  case: "Akte",
 };
 // Nie in einer Historie (REQ-102, 11; REQ-103, 8).
 export const SYSTEMTYPEN = ["login", "user"] as const;

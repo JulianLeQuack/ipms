@@ -109,11 +109,12 @@ describe("Fehlerklasse und Konstanten", () => {
     });
   });
 
-  it('REQ-012: [7] OBJEKTTYP_TITEL kennt im aktuellen Stand "Anmeldung", "Benutzer" und "Beteiligter"', () => {
+  it('REQ-012: [7] OBJEKTTYP_TITEL kennt im aktuellen Stand "Anmeldung", "Benutzer", "Beteiligter" und "Akte"', () => {
     expect(OBJEKTTYP_TITEL).toEqual({
       login: "Anmeldung",
       user: "Benutzer",
       party: "Beteiligter",
+      case: "Akte",
     });
     expect([...SYSTEMTYPEN]).toEqual(["login", "user"]);
   });
