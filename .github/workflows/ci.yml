@@ -5,6 +5,8 @@ name: CI
 # Required status checks for main: "Spec check", "Change scope", "Lint, tests, acceptance, build". Der Job "Container" läuft nur auf main.
 on:
   pull_request:
+    # edited: Change scope prüft den PR-Titel; ein korrigierter Titel muss neu geprüft werden
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
