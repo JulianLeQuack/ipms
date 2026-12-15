@@ -21,11 +21,13 @@ Web-Anwendung. TypeScript, Next.js, PostgreSQL in Docker, Dokumente im Dateisyst
 4. Schutzrechtsakten mit Familien: `specs/features/cases/spec.md`
 5. Fristen und Jahresgebühren mit Fälligkeitsliste: `specs/features/deadlines/spec.md`
 6. Dokumente pro Akte: `specs/features/documents/spec.md`
+7. Frontend/UX (PR 19)
+8. Lokale KI (letzter Schritt, setzt 3 bis 6 und das Audit-Log voraus): `specs/features/ai/spec.md`
 
 Features 3 und 4 hängen aufeinander auf (Akten verweisen auf Beteiligte), 5 und 6 auf Akten. Parallel nur: 5 und 6 nach Abschluss von 4.
 
 ## Bewusst nicht enthalten
-Amtsschnittstellen (EPO, DPMA), Rechnungsstellung, automatische Gebührenberechnung je Land, Mehrmandantenfähigkeit, E-Mail-Versand von Erinnerungen, Import aus Fremdsystemen, Mehrsprachigkeit der Oberfläche (nur Deutsch).
+Amtsschnittstellen (EPO, DPMA), Rechnungsstellung, automatische Gebührenberechnung je Land, Mehrmandantenfähigkeit, E-Mail-Versand von Erinnerungen, Cloud-KI (die KI läuft ausschließlich lokal), Import aus Fremdsystemen, Mehrsprachigkeit der Oberfläche (nur Deutsch).
 
 ## Qualitätsanforderungen
 Vertraulichkeit (Login, Rollen, Audit-Log), deutsche Oberfläche, Datenhaltung ohne externe Dienste. Messbar in `specs/features/quality/spec.md`.
