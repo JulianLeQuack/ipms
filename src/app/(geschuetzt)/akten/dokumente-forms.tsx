@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Bestaetigung } from "@/components/ui/bestaetigung";
 import { Auswahl, Feld } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
 import { Meldung } from "@/components/ui/meldung";
@@ -80,9 +81,11 @@ export function LoeschenFormular({ akteId, dokumentId }: { akteId: number; dokum
     <form action={formAction}>
       <input type="hidden" name="akteId" value={akteId} />
       <input type="hidden" name="dokumentId" value={dokumentId} />
-      <button type="submit" disabled={pending}>
-        Dokument löschen
-      </button>
+      <Bestaetigung
+        label="Dokument löschen"
+        frage="Dokument endgültig löschen?"
+        pending={pending}
+      />
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );

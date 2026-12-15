@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, uniqueEmail } from "./support/db";
-import { afterAction, field, loginToHome } from "./support/ui";
+import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
 
 test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, Fehler je Feld, herunterladen, löschen", async ({
   page,
@@ -90,7 +90,7 @@ test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, 
   expect(await fehlt.json()).toEqual({ fehler: "Dokument nicht gefunden." });
 
   // Löschen
-  await afterAction(page, () => eintrag.getByRole("button", { name: "Dokument löschen" }).click());
+  await afterAction(page, () => bestaetigt(eintrag.locator("form")));
   await expect(page.getByText("Keine Dokumente vorhanden.")).toBeVisible();
 });
 
