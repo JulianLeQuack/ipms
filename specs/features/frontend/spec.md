@@ -23,19 +23,20 @@ Akzeptanzkriterien:
 5. Das System SOLL Fokus per Tastatur sichtbar hervorheben.
 
 ### REQ-131: Datumsfelder mit Datepicker
-Status: approved
+Status: active
 
 Akzeptanzkriterien:
 1. Das System SOLL Datumsfelder mit Datepicker und Tastatureingabe im Format TT.MM.JJJJ anbieten.
 2. FALLS ein ungültiges Datum eingegeben wird (z. B. 31.02.2026), DANN SOLL das System es mit einem Feldfehler ablehnen.
 
 ### REQ-132: Eingabeerhalt und Feldfehler in allen Formularen
-Status: approved
+Status: active
 
 Akzeptanzkriterien:
 1. FALLS die Validierung fehlschlägt, DANN SOLL das System alle eingegebenen Werte erhalten.
 2. FALLS die Validierung fehlschlägt, DANN SOLL das System jeden Fehler am betroffenen Feld zeigen.
 3. FALLS die Validierung fehlschlägt, DANN SOLL das System den Fokus auf das erste fehlerhafte Feld setzen.
+4. Das System SOLL nach einem Fehler nie ein Passwort ins Formular zurückgeben; Anmeldung und Benutzeranlage zeigen ihre Fehler bewusst als Formularmeldung.
 
 ### REQ-133: Einheitliche Seiten, Leer- und Ladezustände
 Status: approved
@@ -76,4 +77,5 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 ## Änderungshistorie
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
-| 2026-12-15 | Spec angelegt, REQ-130 umgesetzt | REQ-130 bis REQ-136 | – |
+| 2026-12-15 | Spec angelegt, REQ-130 umgesetzt | REQ-130 bis REQ-136 | #24 |
+| 2026-12-15 | Datepicker, Feldfehler, Eingabeerhalt, Fokus | REQ-131, REQ-132 | – |

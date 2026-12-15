@@ -10,10 +10,17 @@ import {
 import { withTransaction } from "../db/pool";
 import { countryName } from "./countries";
 import { MELDUNG_BETEILIGTE as M } from "./messages";
-import { ART_TITEL, escapeLike, parsePartyInput, type PartyInput } from "./validation";
+import {
+  ART_TITEL,
+  escapeLike,
+  parsePartyInput,
+  type PartyFieldErrors,
+  type PartyInput,
+} from "./validation";
 
 export type Party = PartyInput & { id: number };
-export type PartyResult = { ok: true; id: number } | { ok: false; fehler: string };
+export type PartyResult =
+  { ok: true; id: number } | { ok: false; fehler: string; felder?: PartyFieldErrors };
 
 const MAX_ID = 2_147_483_647; // integer-Spalte
 const COLUMNS = "id, name, kind, address, country, email";

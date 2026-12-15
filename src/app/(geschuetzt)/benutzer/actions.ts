@@ -5,7 +5,8 @@ import { ROLLEN_ADMIN } from "@/lib/auth/roles";
 import { changeRole, createUser, deactivateUser } from "@/lib/auth/users";
 import { requireRole } from "../../_auth/require-role";
 
-export type VerwaltungZustand = { fehler?: string };
+/** `werte` erhält E-Mail und Rolle nach einem Fehler; das Passwort wird nie zurückgegeben. */
+export type VerwaltungZustand = { fehler?: string; werte?: { email: string; rolle: string } };
 
 /** Nur Ziffern ergeben eine ID; alles andere führt in der Logik zu "Benutzer nicht gefunden". */
 function parseId(value: FormDataEntryValue | null): number {
@@ -27,13 +28,23 @@ export async function benutzerAnlegen(
   formData: FormData,
 ): Promise<VerwaltungZustand> {
   const actor = await requireRole(ROLLEN_ADMIN);
-  return finish(
+  const email = text(formData.get("email"));
+  const rolle = text(formData.get("rolle"));
+  const zustand = finish(
     await createUser(actor, {
-      email: text(formData.get("email")),
-      role: text(formData.get("rolle")),
+      email,
+      role: rolle,
       password: text(formData.get("startpasswort")),
     }),
   );
+  if (!zustand.fehler) return zustand;
+  return {
+    ...zustand,
+    werte: {
+      email: typeof email === "string" ? email : "",
+      rolle: typeof rolle === "string" ? rolle : "lesen",
+    },
+  };
 }
 
 export async function rolleAendern(

@@ -28,7 +28,9 @@ test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, 
     buffer: Buffer.from("MZ"),
   });
   await absenden();
-  await expect(form.locator("#fehler-file")).toContainText("Dateityp ist nicht erlaubt");
+  await expect(form.locator('.feld:has([name="datei"]) .feld-fehler')).toContainText(
+    "Dateityp ist nicht erlaubt",
+  );
   await expect(field(form, "titel")).toHaveValue("Schreiben ans Amt");
   await expect(field(form, "kategorie")).toHaveValue("correspondence");
 
@@ -39,7 +41,9 @@ test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, 
     buffer: Buffer.from("%PDF-1.7"),
   });
   await absenden();
-  await expect(form.locator("#fehler-title")).toHaveText("Bitte einen Titel angeben.");
+  await expect(form.locator('.feld:has([name="titel"]) .feld-fehler')).toHaveText(
+    "Bitte einen Titel angeben.",
+  );
 
   // Über 25 MB wird schon im Formular abgelehnt
   await field(form, "datei").setInputFiles({
@@ -47,7 +51,9 @@ test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, 
     mimeType: "application/pdf",
     buffer: Buffer.alloc(25 * 1024 * 1024 + 1),
   });
-  await expect(form.locator("#fehler-file")).toHaveText("Die Datei ist größer als 25 MB.");
+  await expect(form.locator('.feld:has([name="datei"]) .feld-fehler')).toHaveText(
+    "Die Datei ist größer als 25 MB.",
+  );
 
   // Eine Datei über dem Standardlimit des Proxys (10 MB) kommt vollständig an
   const inhalt = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(12 * 1024 * 1024, 65)]);
