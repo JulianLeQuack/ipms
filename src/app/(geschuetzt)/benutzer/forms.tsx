@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Auswahl, Feld } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
+import { Bestaetigung } from "@/components/ui/bestaetigung";
 import { Meldung } from "@/components/ui/meldung";
 import { ROLLEN_ALLE, ROLLEN_TITEL } from "@/lib/auth/roles";
 import { benutzerAnlegen, deaktivieren, rolleAendern, type VerwaltungZustand } from "./actions";
@@ -74,7 +75,13 @@ export function RolleFormular({ benutzerId, rolle }: { benutzerId: number; rolle
   );
 }
 
-export function DeaktivierenFormular({ benutzerId }: { benutzerId: number }) {
+export function DeaktivierenFormular({
+  benutzerId,
+  eigenesKonto = false,
+}: {
+  benutzerId: number;
+  eigenesKonto?: boolean;
+}) {
   const [state, formAction, pending] = useActionState<VerwaltungZustand, FormData>(
     deaktivieren,
     {},
@@ -82,9 +89,15 @@ export function DeaktivierenFormular({ benutzerId }: { benutzerId: number }) {
   return (
     <form action={formAction}>
       <input type="hidden" name="benutzerId" value={benutzerId} />
-      <button type="submit" disabled={pending}>
-        Deaktivieren
-      </button>
+      <Bestaetigung
+        label="Deaktivieren"
+        frage={
+          eigenesKonto
+            ? "Das ist dein eigenes Konto. Wirklich deaktivieren? Du wirst abgemeldet."
+            : "Konto wirklich deaktivieren? Die Person wird abgemeldet."
+        }
+        pending={pending}
+      />
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );

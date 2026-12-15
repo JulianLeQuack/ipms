@@ -8,6 +8,7 @@ import {
   MELDUNG_LETZTER_ADMIN,
   MELDUNG_PASSWORT_KURZ,
   afterAction,
+  bestaetigt,
   createUserForm,
   createUserViaUi,
   field,
@@ -84,7 +85,7 @@ test.describe("Benutzerverwaltung", () => {
       expect(await getUser(admin.email)).toMatchObject({ role: "admin", active: true });
 
       const deactivate = userForm(page, admin.id, "deaktivieren");
-      await afterAction(page, () => deactivate.locator('button[type="submit"]').click());
+      await afterAction(page, () => bestaetigt(deactivate));
       await expect(page.getByText(MELDUNG_LETZTER_ADMIN).first()).toBeVisible();
       expect(await getUser(admin.email)).toMatchObject({ role: "admin", active: true });
     } finally {
@@ -109,7 +110,7 @@ test.describe("Benutzerverwaltung", () => {
       await page.goto("/benutzer");
       await page.waitForLoadState("networkidle");
       const deactivate = userForm(page, target.id, "deaktivieren");
-      await afterAction(page, () => deactivate.locator('button[type="submit"]').click());
+      await afterAction(page, () => bestaetigt(deactivate));
       await expect.poll(async () => (await getUser(target.email))?.active).toBe(false);
 
       await otherPage.goto("/");
@@ -127,9 +128,7 @@ test.describe("Benutzerverwaltung", () => {
     await loginToHome(page, admin.email, admin.password);
     await page.goto("/benutzer");
     await page.waitForLoadState("networkidle");
-    await afterAction(page, () =>
-      userForm(page, target.id, "deaktivieren").locator('button[type="submit"]').click(),
-    );
+    await afterAction(page, () => bestaetigt(userForm(page, target.id, "deaktivieren")));
     await expect.poll(async () => (await getUser(target.email))?.active).toBe(false);
 
     const context = await page.context().browser()!.newContext({ baseURL: BASE_URL });

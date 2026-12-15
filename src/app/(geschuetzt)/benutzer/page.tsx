@@ -27,7 +27,11 @@ export default async function BenutzerSeite() {
               <td>{u.email}</td>
               <td>{u.active ? "aktiv" : "deaktiviert"}</td>
               <td>{u.active ? <RolleFormular benutzerId={u.id} rolle={u.role} /> : u.role}</td>
-              <td>{u.active ? <DeaktivierenFormular benutzerId={u.id} /> : null}</td>
+              <td>
+                {u.active ? (
+                  <DeaktivierenFormular benutzerId={u.id} eigenesKonto={u.id === actor.id} />
+                ) : null}
+              </td>
             </tr>
           ))}
         </tbody>
