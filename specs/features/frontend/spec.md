@@ -48,6 +48,8 @@ Akzeptanzkriterien:
 3. WENN eine Aktion läuft, DANN SOLL das System innerhalb von 100 ms einen Ladezustand zeigen.
 4. WENN ein Benutzer eine Seite mit ungespeicherten Änderungen verlässt, DANN SOLL das System warnen.
 5. FALLS eine aufgerufene Seite, Akte, ein Beteiligter oder ein Dokument nicht existiert, DANN SOLL das System einen deutschen Hinweis im gewohnten Seitenrahmen mit einem Weg zur Startseite bzw. zurück zeigen.
+6. Das System SOLL in der Hauptnavigation den Bereich der aktuellen Seite sichtbar und für Screenreader (aktuelle Seite) kennzeichnen.
+7. Das System SOLL Status von Akten und Benutzern sowie überfällige Fristen als farbige Kennzeichnung mit Text darstellen; die Farbe allein trägt keine Information.
 
 ### REQ-134: Paginierte, sortier- und filterbare Listen
 Status: active
@@ -104,3 +106,4 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | 2026-12-15 | Neu-Anlegen-Link oben, Abschnittsnavigation der Akte | REQ-138 | – |
 | 2026-12-15 | Rückfrage auch bei Dokument löschen | REQ-137 | – |
 | 2026-12-15 | E-Mail bleibt nach fehlgeschlagener Anmeldung, deutsche Hinweisseite bei unbekannten Seiten, Rückfrage beim Entfernen aus der Familie | REQ-132, REQ-133, REQ-137 | – |
+| 2026-12-15 | Neues Erscheinungsbild: Kopfzeile mit aktiver Navigation, Seitenkopf, Karten, Kennzeichnungen, Tabellenrahmen | REQ-130, REQ-133 | – |

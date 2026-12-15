@@ -1,4 +1,5 @@
-import { ROLLEN_ADMIN } from "@/lib/auth/roles";
+import { Badge, Karte, Seitenkopf } from "@/components/ui/seite";
+import { ROLLEN_ADMIN, ROLLEN_TITEL } from "@/lib/auth/roles";
 import { listUsers } from "@/lib/auth/users";
 import { requireRole } from "../../_auth/require-role";
 import { AnlegenFormular, DeaktivierenFormular, RolleFormular } from "./forms";
@@ -8,34 +9,43 @@ export default async function BenutzerSeite() {
   const users = await listUsers(actor);
   return (
     <main id="inhalt" tabIndex={-1}>
-      <h1>Benutzer</h1>
-      <h2>Benutzer anlegen</h2>
-      <AnlegenFormular />
+      <Seitenkopf titel="Benutzer" untertitel="Konten, Rollen und Zugang verwalten." />
+      <Karte titel="Benutzer anlegen" id="neu">
+        <AnlegenFormular />
+      </Karte>
       <h2>Alle Benutzer</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>E-Mail-Adresse</th>
-            <th>Status</th>
-            <th>Rolle</th>
-            <th>Konto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <td>{u.email}</td>
-              <td>{u.active ? "aktiv" : "deaktiviert"}</td>
-              <td>{u.active ? <RolleFormular benutzerId={u.id} rolle={u.role} /> : u.role}</td>
-              <td>
-                {u.active ? (
-                  <DeaktivierenFormular benutzerId={u.id} eigenesKonto={u.id === actor.id} />
-                ) : null}
-              </td>
+      <div className="tabelle-rahmen">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">E-Mail-Adresse</th>
+              <th scope="col">Status</th>
+              <th scope="col">Rolle</th>
+              <th scope="col">Konto</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>{u.email}</td>
+                <td>{u.active ? <Badge ton="erfolg">aktiv</Badge> : <Badge>deaktiviert</Badge>}</td>
+                <td>
+                  {u.active ? (
+                    <RolleFormular benutzerId={u.id} rolle={u.role} />
+                  ) : (
+                    ROLLEN_TITEL[u.role]
+                  )}
+                </td>
+                <td>
+                  {u.active ? (
+                    <DeaktivierenFormular benutzerId={u.id} eigenesKonto={u.id === actor.id} />
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }

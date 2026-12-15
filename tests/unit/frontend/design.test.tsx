@@ -40,6 +40,12 @@ describe("REQ-130: Design-Tokens", () => {
       ["farbe-fehler", "farbe-flaeche"],
       ["farbe-fehler", "farbe-fehler-grund"],
       ["farbe-erfolg", "farbe-erfolg-grund"],
+      ["farbe-warnung", "farbe-warnung-grund"],
+      ["farbe-neutral", "farbe-neutral-grund"],
+      ["farbe-primaer-dunkel", "farbe-primaer-grund"],
+      ["farbe-kopf-text", "farbe-kopf"],
+      ["farbe-text", "farbe-flaeche-2"],
+      ["farbe-text-gedaempft", "farbe-flaeche-2"],
     ];
     for (const [a, b] of paare) {
       expect(kontrast(token(a), token(b)), `${a} auf ${b}`).toBeGreaterThanOrEqual(4.5);
