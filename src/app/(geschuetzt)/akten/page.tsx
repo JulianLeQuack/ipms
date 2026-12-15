@@ -49,6 +49,13 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
   return (
     <main id="inhalt" tabIndex={-1}>
       <h1>Akten</h1>
+      {darfSchreiben ? (
+        <p>
+          <a href="#neu" className="knopf-link">
+            Neue Akte anlegen
+          </a>
+        </p>
+      ) : null}
       <form method="get" role="search" className="filterleiste">
         <Feld
           label="Suche (Titel, Nummer, Aktenzeichen)"
@@ -137,7 +144,7 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
       )}
       {darfSchreiben ? (
         <>
-          <h2>Akte anlegen</h2>
+          <h2 id="neu">Akte anlegen</h2>
           <AnlegenFormular laender={laender} typen={TYP_TITEL} />
         </>
       ) : null}
