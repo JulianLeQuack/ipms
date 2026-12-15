@@ -24,6 +24,8 @@ Akzeptanzkriterien:
 7. FALLS die Akte nicht (mehr) existiert, DANN SOLL das System das Speichern mit einem Hinweis ablehnen.
 8. WENN ein Dokument hochgeladen wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt und neuem Wert in der Historie der Akte protokollieren; kann der Eintrag nicht gespeichert werden, SOLL das Dokument nicht gespeichert werden.
 9. FALLS ein Benutzer mit der Rolle Lesen hochlädt, DANN SOLL das System dies serverseitig ablehnen.
+10. WENN ein Benutzer eine Datei wählt und das Titelfeld leer ist, DANN SOLL das Formular den Titel mit dem Dateinamen ohne Endung vorbelegen; ein bereits eingegebener Titel bleibt unverändert.
+11. FALLS das Hochladen wegen ungültiger Eingaben abgelehnt wird, DANN SOLL das Formular darauf hinweisen, dass die Datei erneut gewählt werden muss (Browser behalten gewählte Dateien nicht).
 
 Annahmen: Der Dateiname bleibt als Anzeigename erhalten (ohne Pfadanteile und Steuerzeichen, höchstens 200 Zeichen); die Datei selbst liegt unter einem vom Nutzer unabhängigen Namen. Erlaubte Endungen: pdf, doc, docx, xls, xlsx, png, jpg, jpeg, gif, txt.
 
@@ -88,3 +90,4 @@ Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
 | 2026-12-15 | REQ-050 bis REQ-052 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-050, REQ-051, REQ-052 | dieser PR |
 | 2026-12-15 | Ansicht im Browser für PDF, Bilder, Text (Download-Pfad bleibt reiner Anhang) | REQ-051, REQ-053 | dieser PR |
+| 2026-12-15 | Titel aus Dateinamen vorbelegen, Hinweis zur erneuten Dateiwahl | REQ-050 | dieser PR |
