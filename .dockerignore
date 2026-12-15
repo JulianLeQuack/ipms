@@ -11,3 +11,5 @@ playwright-report
 test-results
 specs
 *.md
+# Lokale Dokumente und andere Nutzdaten nie ins Image (BUG-4)
+data

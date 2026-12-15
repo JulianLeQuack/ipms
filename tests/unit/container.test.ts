@@ -40,6 +40,10 @@ describe("Container-Betrieb: Konfiguration", () => {
     expect(dockerfile).toMatch(/^HEALTHCHECK /m);
   });
 
+  it("BUG-4: lokale Dokumente (data/) gelangen nicht in den Build-Kontext des Images", () => {
+    expect(dockerignore).toMatch(/^\/?data\/?$/m);
+  });
+
   it("REQ-101: .env bleibt aus Repo und Image, Ports nur an 127.0.0.1", () => {
     expect(dockerignore).toMatch(/^\.env$/m);
     expect(gitignore).toMatch(/^\.env$/m);
