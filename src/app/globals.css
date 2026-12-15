@@ -190,8 +190,17 @@ a:hover {
   padding: 0.375rem 0.75rem;
   font-size: var(--schrift-klein);
 }
-.konto button:hover {
+.konto button:hover,
+.konto-link:hover {
   background: rgb(255 255 255 / 10%);
+}
+.konto-link {
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: var(--radius);
+  color: var(--farbe-kopf-aktiv);
+  padding: 0.375rem 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 /* Seitenkopf: Titel, Unterzeile, Aktionen rechts */
@@ -904,6 +913,9 @@ ul.aenderungen {
   flex-wrap: nowrap;
   gap: var(--abstand-2);
   align-items: flex-start;
+}
+.zeilen-aktionen.umbrechen {
+  flex-wrap: wrap;
 }
 tr.storniert td {
   color: var(--farbe-text-gedaempft);

@@ -2,11 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { ROLLEN_ADMIN } from "@/lib/auth/roles";
-import { changeRole, createUser, deactivateUser } from "@/lib/auth/users";
+import { MELDUNG } from "@/lib/auth/messages";
+import {
+  changeRole,
+  createUser,
+  deactivateUser,
+  reactivateUser,
+  resetPassword,
+} from "@/lib/auth/users";
 import { requireRole } from "../../_auth/require-role";
 
 /** `werte` erhält E-Mail und Rolle nach einem Fehler; das Passwort wird nie zurückgegeben. */
-export type VerwaltungZustand = { fehler?: string; werte?: { email: string; rolle: string } };
+export type VerwaltungZustand = {
+  fehler?: string;
+  erfolg?: string;
+  werte?: { email: string; rolle: string };
+};
 
 /** Nur Ziffern ergeben eine ID; alles andere führt in der Logik zu "Benutzer nicht gefunden". */
 function parseId(value: FormDataEntryValue | null): number {
@@ -63,4 +74,29 @@ export async function deaktivieren(
 ): Promise<VerwaltungZustand> {
   const actor = await requireRole(ROLLEN_ADMIN);
   return finish(await deactivateUser(actor, parseId(formData.get("benutzerId"))));
+}
+
+/** REQ-006: neues Startpasswort; das Passwort wird nie in den Zustand zurückgegeben. */
+export async function passwortZuruecksetzen(
+  _prev: VerwaltungZustand,
+  formData: FormData,
+): Promise<VerwaltungZustand> {
+  const actor = await requireRole(ROLLEN_ADMIN);
+  const zustand = finish(
+    await resetPassword(
+      actor,
+      parseId(formData.get("benutzerId")),
+      text(formData.get("startpasswort")),
+    ),
+  );
+  return zustand.fehler ? zustand : { erfolg: MELDUNG.passwortZurueckgesetzt };
+}
+
+/** REQ-008 */
+export async function reaktivieren(
+  _prev: VerwaltungZustand,
+  formData: FormData,
+): Promise<VerwaltungZustand> {
+  const actor = await requireRole(ROLLEN_ADMIN);
+  return finish(await reactivateUser(actor, parseId(formData.get("benutzerId"))));
 }

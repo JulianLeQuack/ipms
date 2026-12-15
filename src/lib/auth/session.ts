@@ -10,6 +10,19 @@ export function isSessionAlive(lastActivity: Date, now: Date): boolean {
   return now.getTime() - lastActivity.getTime() < SITZUNG_INAKTIV_MS;
 }
 
+/** Höchstdauer einer Sitzung ab der Anmeldung (REQ-009): 7 × 24 Stunden. */
+export const SITZUNG_HOECHSTDAUER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Wahr, solange seit der Anmeldung weniger als 7 Tage vergangen sind (an der Grenze beendet). */
+export function isWithinMaxAge(createdAt: Date, now: Date): boolean {
+  return now.getTime() - createdAt.getTime() < SITZUNG_HOECHSTDAUER_MS;
+}
+
+/** Sitzung besteht: weniger als 8 h ohne Aktivität (REQ-001, 6) und jünger als 7 Tage (REQ-009). */
+export function isSessionValid(createdAt: Date, lastActivity: Date, now: Date): boolean {
+  return isSessionAlive(lastActivity, now) && isWithinMaxAge(createdAt, now);
+}
+
 export function isWellFormedToken(s: string): boolean {
   return /^[A-Za-z0-9_-]{43}$/.test(s);
 }
@@ -32,7 +45,28 @@ export async function createSession(
   return token;
 }
 
+/**
+ * Löscht alle Sitzungen des Benutzers außer der zu `keepToken` (REQ-007, 3). Fehlt das Token
+ * oder ist es schlecht geformt, werden alle gelöscht (sicherer Standard). Läuft im Client des
+ * Aufrufers, also in dessen Transaktion.
+ */
+export async function endOtherSessions(
+  client: ClientBase,
+  userId: number,
+  keepToken: string | undefined,
+): Promise<number> {
+  const result =
+    keepToken !== undefined && isWellFormedToken(keepToken)
+      ? await client.query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2", [
+          userId,
+          hashToken(keepToken),
+        ])
+      : await client.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+  return result.rowCount ?? 0;
+}
+
 type SessionJoin = {
+  created_at: Date;
   user_id: number;
   email: string;
   role: Role;
@@ -43,7 +77,8 @@ type SessionJoin = {
 
 /**
  * Löst ein Token zur Sitzung auf. Fehlendes oder schlecht geformtes Token: null ohne
- * Datenbankzugriff. Abgelaufene Sitzung oder deaktivierter Benutzer: Zeile löschen, null.
+ * Datenbankzugriff. Abgelaufene Sitzung (8 h ohne Aktivität oder 7 Tage seit der Anmeldung)
+ * oder deaktivierter Benutzer: Zeile löschen, null.
  * Sonst last_activity auf `now` setzen. Datenbankfehler werden als DatabaseUnavailableError
  * weitergegeben (nie als "nicht angemeldet").
  */
@@ -55,14 +90,14 @@ export async function resolveSession(
   const hash = hashToken(token);
   return withTransaction(async (client) => {
     const { rows } = await client.query<SessionJoin>(
-      `SELECT s.last_activity, u.id AS user_id, u.email, u.role, u.active, u.must_change_password
+      `SELECT s.created_at, s.last_activity, u.id AS user_id, u.email, u.role, u.active, u.must_change_password
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = $1 FOR UPDATE OF s`,
       [hash],
     );
     const row = rows[0];
     if (!row) return null;
-    if (!row.active || !isSessionAlive(row.last_activity, now)) {
+    if (!row.active || !isSessionValid(row.created_at, row.last_activity, now)) {
       await client.query("DELETE FROM sessions WHERE token_hash = $1", [hash]);
       return null;
     }

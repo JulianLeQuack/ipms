@@ -6,6 +6,7 @@ import {
   endSession,
   resolveSession,
 } from "../../../src/lib/auth/session";
+import { login } from "../../../src/lib/auth/login";
 import { setupTestDb } from "../../support/db";
 
 const db = setupTestDb();
@@ -87,7 +88,7 @@ describe("Sitzungen", () => {
     expect(await lastActivity(token)).toEqual(now);
   });
 
-  it("REQ-001: [6] eine Folge von Aufrufen im Abstand unter 8 Stunden erhält die Sitzung beliebig lange", async () => {
+  it("REQ-001: [6] eine Folge von Aufrufen im Abstand unter 8 Stunden erhält die Sitzung bis zur Höchstdauer (REQ-009)", async () => {
     const user = await db.insertUser();
     const token = await newSession(user.id);
     let now = T0;
@@ -151,5 +152,58 @@ describe("Sitzungen", () => {
     const before = await lastActivity(token);
     await resolveSession("B".repeat(43), at(HOUR));
     expect(await lastActivity(token)).toEqual(before);
+  });
+});
+
+describe("Höchstdauer einer Sitzung (REQ-009)", () => {
+  const DAY = 24 * HOUR;
+
+  async function setCreatedAt(token: string, createdAt: Date, lastActivity: Date) {
+    const hash = createHash("sha256").update(Buffer.from(token, "base64url")).digest();
+    await db.pool.query(
+      "UPDATE sessions SET created_at = $2, last_activity = $3 WHERE token_hash = $1",
+      [hash, createdAt, lastActivity],
+    );
+  }
+
+  it("REQ-009: [2] nach genau 7 Tagen endet die Sitzung trotz Aktivität bis zuletzt, die Zeile wird gelöscht", async () => {
+    const user = await db.insertUser();
+    const token = await newSession(user.id);
+    const now = at(7 * DAY);
+    await setCreatedAt(token, T0, at(7 * DAY - MINUTE));
+    expect(await resolveSession(token, now)).toBeNull();
+    expect(await db.sessionCount(user.id)).toBe(0);
+    expect(await db.auditEntries()).toEqual([]);
+  });
+
+  it("REQ-009: [1] 7 Tage minus 1 ms besteht die Sitzung noch", async () => {
+    const user = await db.insertUser();
+    const token = await newSession(user.id);
+    await setCreatedAt(token, T0, at(7 * DAY - MINUTE));
+    expect((await resolveSession(token, at(7 * DAY - 1)))?.id).toBe(user.id);
+  });
+
+  it("REQ-009: [3] nach dem Ende durch die Höchstdauer beginnt eine neue Anmeldung eine neue Sitzung", async () => {
+    const user = await db.insertUser();
+    const old = await newSession(user.id);
+    expect(await resolveSession(old, at(7 * DAY))).toBeNull();
+    const result = await login(user.email, user.password, at(7 * DAY));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect((await resolveSession(result.token, at(7 * DAY + HOUR)))?.id).toBe(user.id);
+    expect(await resolveSession(result.token, at(14 * DAY))).toBeNull();
+  });
+
+  it("REQ-009: [2] die Anmeldung räumt Sitzungen desselben Benutzers auf, die 7 Tage oder älter sind", async () => {
+    const user = await db.insertUser();
+    const old = await newSession(user.id);
+    await setCreatedAt(old, T0, at(7 * DAY - MINUTE));
+    const recent = await newSession(user.id, at(6 * DAY));
+    await setCreatedAt(recent, at(6 * DAY), at(7 * DAY - MINUTE));
+    const result = await login(user.email, user.password, at(7 * DAY));
+    expect(result.ok).toBe(true);
+    // die alte ist weg, die jüngere und die neue bleiben
+    expect(await db.sessionCount(user.id)).toBe(2);
+    expect((await resolveSession(recent, at(7 * DAY + MINUTE)))?.id).toBe(user.id);
   });
 });

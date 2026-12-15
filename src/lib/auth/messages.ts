@@ -15,6 +15,14 @@ export const MELDUNG = {
   letzterAdmin: "Der letzte aktive Admin kann nicht deaktiviert oder herabgestuft werden.",
   benutzerNichtGefunden: "Benutzer nicht gefunden.",
   keineBerechtigung: "Keine Berechtigung für diese Seite.",
+  aktuellesPasswortFehlt: "Bitte geben Sie Ihr aktuelles Passwort ein.",
+  aktuellesPasswortFalsch: "Das aktuelle Passwort ist falsch.",
+  passwortwechselGesperrt:
+    "Das Passwort kann nach mehreren Fehlversuchen vorübergehend nicht geändert werden. Bitte versuchen Sie es später erneut.",
+  passwortGeaendert: "Ihr Passwort wurde geändert. Ihre anderen Sitzungen wurden beendet.",
+  passwortZurueckgesetzt:
+    "Das Passwort wurde zurückgesetzt. Die Person muss es bei der nächsten Anmeldung ändern.",
+  eigenesPasswortZuruecksetzen: "Ihr eigenes Passwort ändern Sie unter „Mein Konto“.",
 } as const;
 
 // Antworten der Datenschnittstelle (JSON, Feld "fehler")
