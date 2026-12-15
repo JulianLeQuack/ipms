@@ -42,6 +42,7 @@ describe("REQ-130: Design-Tokens", () => {
       ["farbe-erfolg", "farbe-erfolg-grund"],
       ["farbe-warnung", "farbe-warnung-grund"],
       ["farbe-neutral", "farbe-neutral-grund"],
+      ["farbe-neutral", "farbe-rand"],
       ["farbe-primaer-dunkel", "farbe-primaer-grund"],
       ["farbe-kopf-text", "farbe-kopf"],
       ["farbe-text", "farbe-flaeche-2"],

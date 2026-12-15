@@ -136,3 +136,15 @@ export async function bestaetigt(form: Locator): Promise<void> {
   await form.getByRole("button").first().click();
   await form.getByRole("button", { name: "Bestätigen" }).click();
 }
+
+/** Öffnet einen Reiter der aktuell geöffneten Akte (REQ-138) und wartet auf die Hydration. */
+export async function reiter(page: Page, name: string): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Bereiche dieser Akte" })
+    .getByRole("link", { name: new RegExp(`^${name}`) })
+    .click();
+  await expect(
+    page.getByRole("navigation", { name: "Bereiche dieser Akte" }).locator('[aria-current="true"]'),
+  ).toHaveText(new RegExp(`^${name}`));
+  await page.waitForLoadState("networkidle");
+}

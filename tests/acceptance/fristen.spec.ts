@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, uniqueEmail } from "./support/db";
-import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
+import { afterAction, bestaetigt, field, loginToHome, reiter } from "./support/ui";
 
 test.describe("Fristen und Jahresgebühren", () => {
   test("REQ-040: [1, 5, 9, 10, 11] REQ-041: [1, 5, 6] Frist erfassen, Fehler je Feld mit erhaltenen Eingaben, Jahresgebühr, erledigen", async ({
@@ -14,7 +14,7 @@ test.describe("Fristen und Jahresgebühren", () => {
     await field(aForm, "titel").fill(`Fristen ${uniqueEmail("f")}`);
     await afterAction(page, () => aForm.locator('button[type="submit"]').click());
     await expect(page).toHaveURL(/\/akten\/\d+$/);
-    await page.waitForLoadState("networkidle");
+    await reiter(page, "Fristen");
 
     const form = page.locator("form:has(button:text('Frist anlegen'))");
     await expect(field(form, "faelligkeit")).toHaveAttribute("placeholder", "TT.MM.JJJJ");
@@ -30,7 +30,9 @@ test.describe("Fristen und Jahresgebühren", () => {
     await field(form, "faelligkeit").fill("2026-05-04");
     await afterAction(page, () => form.locator('button[type="submit"]').click());
     await expect(page.getByText("Frist gespeichert.")).toBeVisible();
-    await expect(page.getByText(/04\.05\.2026 Erwiderung: Erwiderung auf Bescheid/)).toBeVisible();
+    await expect(
+      page.getByRole("row", { name: /04\.05\.2026.* Erwiderung Erwiderung auf Bescheid offen/ }),
+    ).toBeVisible();
 
     // Jahresgebühr: Fehler je Feld, dann speichern, dann dasselbe Gebührenjahr erneut
     await field(form, "art").selectOption("annual_fee");
@@ -69,7 +71,7 @@ test.describe("Fristen und Jahresgebühren", () => {
   });
 });
 
-test("REQ-042: [1, 2, 3] REQ-043: [1] überfällige Frist in Liste, an der Akte und als Zahl auf der Startseite", async ({
+test("REQ-042: [1, 2, 3] REQ-043: [1] REQ-138: [7] überfällige Frist in Liste, an der Akte und als Zahl auf der Startseite", async ({
   page,
 }) => {
   const bearbeiter = await createUser({ role: "bearbeiter" });
@@ -81,12 +83,12 @@ test("REQ-042: [1, 2, 3] REQ-043: [1] überfällige Frist in Liste, an der Akte 
   await field(aForm, "titel").fill(titel);
   await afterAction(page, () => aForm.locator('button[type="submit"]').click());
   await expect(page).toHaveURL(/\/akten\/\d+$/);
-  await page.waitForLoadState("networkidle");
+  await reiter(page, "Fristen");
   const form = page.locator("form:has(button:text('Frist anlegen'))");
   await field(form, "faelligkeit").fill("2020-01-15");
   await field(form, "beschreibung").fill("Längst fällig");
   await afterAction(page, () => form.locator('button[type="submit"]').click());
-  await expect(page.getByText("überfällig –")).toBeVisible();
+  await expect(page.getByRole("row", { name: /15\.01\.2020/ })).toContainText("überfällig");
 
   await page.goto("/fristen");
   await field(page, "akte").fill(titel);
@@ -94,6 +96,11 @@ test("REQ-042: [1, 2, 3] REQ-043: [1] überfällige Frist in Liste, an der Akte 
   const zeile = page.getByRole("row", { name: /15\.01\.2020/ });
   await expect(zeile).toContainText("überfällig");
   await expect(zeile).toContainText("Längst fällig");
+  // REQ-138 [7]: die Akte öffnet sich im Reiter Fristen
+  await zeile.getByRole("link", { name: titel }).click();
+  await expect(page).toHaveURL(/\/akten\/\d+\?bereich=fristen$/);
+  await expect(page.getByRole("row", { name: /15\.01\.2020/ })).toContainText("Längst fällig");
+  await page.goto("/fristen");
   await field(page, "akte").fill("gibt-es-nicht-xyz");
   await page.getByRole("button", { name: "Filtern" }).click();
   await expect(page.getByText("Keine Fristen gefunden.")).toBeVisible();

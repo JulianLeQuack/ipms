@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, seedCases, uniqueEmail } from "./support/db";
-import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
+import { afterAction, bestaetigt, field, loginToHome, reiter } from "./support/ui";
 
 function anlegenForm(page: import("@playwright/test").Page) {
   return page.locator("form:has(button:text('Akte anlegen'))");
@@ -24,7 +24,7 @@ test.describe("Akten", () => {
     await afterAction(page, () => form.locator('button[type="submit"]').click());
     await expect(page).toHaveURL(/\/akten\/\d+$/);
     await expect(page.getByRole("heading", { name: new RegExp(titel) })).toBeVisible();
-    await expect(page.getByText(/Status: in Vorbereitung/)).toBeVisible();
+    await expect(page.locator(".seitenkopf")).toContainText("in Vorbereitung seit");
     const detailUrl = page.url();
 
     // Status ändern, Erloschen ist danach nicht mehr auf angemeldet setzbar
@@ -33,7 +33,7 @@ test.describe("Akten", () => {
     await field(statusForm, "status").selectOption("lapsed");
     await field(statusForm, "statusdatum").fill("05.03.2026");
     await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
-    await expect(page.getByText("Status: erloschen (seit 05.03.2026)")).toBeVisible();
+    await expect(page.locator(".seitenkopf")).toContainText("erloschen seit 05.03.2026");
     await field(statusForm, "status").selectOption("filed");
     await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
     await expect(statusForm.getByRole("alert")).toHaveText(
@@ -177,14 +177,16 @@ test.describe("Akten", () => {
     await expect(statusForm.getByText("setzt mindestens einen Beteiligten")).toBeVisible();
     await expect(field(statusForm, "status")).toHaveValue("filed");
 
+    await reiter(page, "Beteiligte");
     const vForm = page.locator("form:has(button:text('Beteiligten hinzufügen'))");
     await field(vForm, "beteiligterId").selectOption({ label: name });
     await field(vForm, "rolle").selectOption("applicant");
     await afterAction(page, () => vForm.locator('button[type="submit"]').click());
-    await expect(page.getByText("Anmelder:")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Anmelder");
+    await reiter(page, "Übersicht");
     await field(statusForm, "status").selectOption("filed");
     await afterAction(page, () => statusForm.locator('button[type="submit"]').click());
-    await expect(page.getByText(/Status: angemeldet/)).toBeVisible();
+    await expect(page.locator(".seitenkopf")).toContainText("angemeldet seit");
 
     // Beteiligter zeigt die Akte und lässt sich nicht löschen
     await page.goto(parteiUrl);
@@ -217,25 +219,25 @@ test.describe("Akten", () => {
     }
 
     const famForm = () => page.locator("form:has(button:text('Zur Familie hinzufügen'))");
-    await page.goto(urls[0] as string);
+    await page.goto(`${urls[0]}?bereich=familie`);
     await page.waitForLoadState("networkidle");
     await field(famForm(), "nummer").fill(nummern[1] as string);
     await afterAction(page, () => famForm().locator('button[type="submit"]').click());
     await expect(page.getByRole("link", { name: new RegExp(`^${nummern[1]}`) })).toBeVisible();
 
     // Eine Akte, die schon in einer Familie ist, lässt sich nicht in eine andere ziehen
-    await page.goto(urls[2] as string);
+    await page.goto(`${urls[2]}?bereich=familie`);
     await page.waitForLoadState("networkidle");
     await field(famForm(), "nummer").fill(nummern[0] as string);
     await afterAction(page, () => famForm().locator('button[type="submit"]').click());
     await expect(famForm().getByRole("alert")).toContainText("anderen Familie");
 
     // Die dritte Akte kommt über die erste in die Familie und ist in jeder Akte sichtbar
-    await page.goto(urls[0] as string);
+    await page.goto(`${urls[0]}?bereich=familie`);
     await page.waitForLoadState("networkidle");
     await field(famForm(), "nummer").fill(nummern[2] as string);
     await afterAction(page, () => famForm().locator('button[type="submit"]').click());
-    await page.goto(urls[1] as string);
+    await page.goto(`${urls[1]}?bereich=familie`);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("link", { name: new RegExp(`^${nummern[2]}`) })).toBeVisible();
 

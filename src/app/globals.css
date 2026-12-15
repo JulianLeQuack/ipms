@@ -676,12 +676,62 @@ main:focus {
   top: var(--abstand-2);
 }
 
-/* Sprungmarken der Akte (REQ-138) */
-.abschnittsnavigation {
+/* Reiter der Akte (REQ-138) */
+.reiter {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--abstand-1);
-  margin: var(--abstand-3) 0;
+  margin: 0 0 var(--abstand-4);
+  border-bottom: 1px solid var(--farbe-rand);
+  overflow-x: auto;
+}
+.reiter a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: var(--abstand-2) 0.875rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--farbe-text-gedaempft);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.reiter a:hover {
+  color: var(--farbe-text);
+  border-bottom-color: var(--farbe-rand-stark);
+}
+.reiter a[aria-current="true"] {
+  color: var(--farbe-primaer);
+  border-bottom-color: var(--farbe-primaer);
+}
+.zaehler {
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-rund);
+  background: var(--farbe-rand);
+  color: var(--farbe-neutral);
+  font-size: var(--schrift-klein);
+  text-align: center;
+}
+.reiter a[aria-current="true"] .zaehler {
+  background: var(--farbe-primaer-grund);
+  color: var(--farbe-primaer-dunkel);
+}
+.raster-zwei {
+  display: grid;
+  gap: 0 var(--abstand-4);
+  align-items: start;
+}
+@media (min-width: 60rem) {
+  .raster-zwei {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+ul.liste > li > form {
+  margin-left: auto;
+}
+ul.liste + p {
+  margin-top: var(--abstand-3);
 }
 h2[id] {
   scroll-margin-top: var(--abstand-3);
@@ -725,17 +775,6 @@ h2[id] {
   .seitenkopf {
     align-items: flex-start;
   }
-}
-.abschnittsnavigation a {
-  padding: var(--abstand-1) 0.75rem;
-  border: 1px solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-flaeche);
-  font-size: var(--schrift-klein);
-  text-decoration: none;
-}
-.abschnittsnavigation a:hover {
-  border-color: var(--farbe-primaer);
 }
 .faellig {
   display: inline-flex;
@@ -796,6 +835,9 @@ ul.liste > li:last-child {
 }
 ul.liste > li > form {
   margin-left: auto;
+}
+ul.liste + p {
+  margin-top: var(--abstand-3);
 }
 td.zeitpunkt {
   white-space: nowrap;

@@ -109,7 +109,7 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
                       </Badge>
                     </td>
                     <td>
-                      <Link href={`/akten/${f.caseId}`}>
+                      <Link href={`/akten/${f.caseId}?bereich=fristen`}>
                         <span className="mono">{f.internalNumber}</span> {f.title}
                       </Link>
                     </td>

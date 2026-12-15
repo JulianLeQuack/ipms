@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, uniqueEmail } from "./support/db";
-import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
+import { afterAction, bestaetigt, field, loginToHome, reiter } from "./support/ui";
 
 test("REQ-050: [1, 2, 3, 6, 10, 11] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, Fehler je Feld, herunterladen, löschen", async ({
   page,
@@ -14,7 +14,7 @@ test("REQ-050: [1, 2, 3, 6, 10, 11] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hoc
   await field(aForm, "titel").fill(`Dokumente ${uniqueEmail("d")}`);
   await afterAction(page, () => aForm.locator('button[type="submit"]').click());
   await expect(page).toHaveURL(/\/akten\/\d+$/);
-  await page.waitForLoadState("networkidle");
+  await reiter(page, "Dokumente");
 
   const form = page.locator("form:has(button:text('Dokument hochladen'))");
   const absenden = () => afterAction(page, () => form.locator('button[type="submit"]').click());
@@ -76,7 +76,7 @@ test("REQ-050: [1, 2, 3, 6, 10, 11] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hoc
   });
   await absenden();
   await expect(page.getByText("Dokument gespeichert.")).toBeVisible();
-  const eintrag = page.getByRole("listitem").filter({ hasText: "Anmeldung groß" });
+  const eintrag = page.getByRole("row").filter({ hasText: "Anmeldung groß" });
   await expect(eintrag).toContainText("Korrespondenz");
   await expect(eintrag).toContainText("12 MB");
 
@@ -117,7 +117,7 @@ test("REQ-053: [1, 2, 3, 4, 5, 6] Dokumente im Browser ansehen, Word nur als Dow
   await field(aForm, "titel").fill(`Ansicht ${uniqueEmail("v")}`);
   await afterAction(page, () => aForm.locator('button[type="submit"]').click());
   await expect(page).toHaveURL(/\/akten\/\d+$/);
-  await page.waitForLoadState("networkidle");
+  await reiter(page, "Dokumente");
   const akteUrl = page.url();
 
   const form = page.locator("form:has(button:text('Dokument hochladen'))");
@@ -138,7 +138,7 @@ test("REQ-053: [1, 2, 3, 4, 5, 6] Dokumente im Browser ansehen, Word nur als Dow
   await hochladen("Brief", "brief.docx", "application/octet-stream", Buffer.from("PK\x03\x04x"));
 
   // Word: nur Download, kein Ansehen (Kriterium 2); Ansicht per Adresse wird abgewiesen (5)
-  const word = page.getByRole("listitem").filter({ hasText: "Brief" });
+  const word = page.getByRole("row").filter({ hasText: "Brief" });
   await expect(word.getByRole("link", { name: "Ansehen" })).toHaveCount(0);
   const wordId = (await word.getByRole("link", { name: "brief.docx" }).getAttribute("href"))
     ?.split("/")
@@ -151,7 +151,7 @@ test("REQ-053: [1, 2, 3, 4, 5, 6] Dokumente im Browser ansehen, Word nur als Dow
 
   // Text: Inhalt als Text, Skript wird nicht ausgeführt (1, 6)
   await page
-    .getByRole("listitem")
+    .getByRole("row")
     .filter({ hasText: "Notiz" })
     .getByRole("link", { name: "Ansehen" })
     .click();
@@ -161,7 +161,7 @@ test("REQ-053: [1, 2, 3, 4, 5, 6] Dokumente im Browser ansehen, Word nur als Dow
   // PDF: eingebettet, inline mit sicheren Headern (1, 6)
   await page.goto(akteUrl);
   await page
-    .getByRole("listitem")
+    .getByRole("row")
     .filter({ hasText: "Skizze" })
     .getByRole("link", { name: "Ansehen" })
     .click();

@@ -84,13 +84,17 @@ Akzeptanzkriterien:
 3. Das System SOLL „Entfernen“, „Löschen“ und „Deaktivieren“ optisch von „Hinzufügen“ und „Speichern“ unterscheiden (rote Umrandung).
 4. WENN ein Admin sein eigenes Konto deaktivieren will, DANN SOLL die Rückfrage darauf hinweisen.
 
-### REQ-138: Kurze Wege zu Anlegen und Abschnitten
+### REQ-138: Kurze Wege zu Anlegen und Bereichen einer Akte
 Status: active
 
 Akzeptanzkriterien:
 1. WENN ein Benutzer mit Schreibrecht die Akten- oder Beteiligtenliste öffnet, DANN SOLL das System oben einen Link „Neue Akte anlegen“ bzw. „Neuen Beteiligten anlegen“ zeigen, der zum Formular springt.
 2. FALLS ein Benutzer nur lesen darf, DANN SOLL das System diesen Link nicht zeigen.
-3. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System oben eine Navigation mit Sprungmarken zu den Abschnitten Beteiligte, Fristen, Dokumente und Familie zeigen, mit Schreibrecht zusätzlich zu Status ändern und Daten.
+3. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System unter dem Seitenkopf Reiter „Übersicht“, „Beteiligte“, „Fristen“, „Dokumente“ und „Familie“ zeigen, bei Beteiligten, Fristen, Dokumenten und Familie mit der Anzahl der Einträge, mit Schreibrecht zusätzlich „Daten bearbeiten“, und nur den Inhalt des gewählten Reiters darstellen.
+4. Der gewählte Reiter SOLL gekennzeichnet sein (sichtbar und per `aria-current`) und über die Adresse (`?bereich=beteiligte|fristen|dokumente|familie|daten`) direkt aufrufbar sein. FALLS der Bereich unbekannt ist oder ein Benutzer ohne Schreibrecht „daten“ aufruft, DANN SOLL das System die Übersicht zeigen.
+5. Der Seitenkopf einer Akte SOLL Aktenzeichen, Titel, Status als Kennzeichnung mit Datum, Typ und Land zeigen. Die Übersicht SOLL die Stammdaten und die nächsten höchstens drei offenen Fristen zeigen (überfällige gekennzeichnet), mit Schreibrecht zusätzlich das Formular „Status ändern“.
+6. WENN ein Benutzer im Formular „Frist anlegen“ eine andere Art als Jahresgebühr wählt, DANN SOLL das System die Felder Gebührenjahr, Betrag und Währung nicht zeigen.
+7. WENN ein Benutzer in der Fälligkeitsliste eine Akte öffnet, DANN SOLL das System den Reiter „Fristen“ dieser Akte zeigen.
 
 ## Nicht Teil dieses Features
 Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
@@ -107,3 +111,4 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | 2026-12-15 | Rückfrage auch bei Dokument löschen | REQ-137 | – |
 | 2026-12-15 | E-Mail bleibt nach fehlgeschlagener Anmeldung, deutsche Hinweisseite bei unbekannten Seiten, Rückfrage beim Entfernen aus der Familie | REQ-132, REQ-133, REQ-137 | – |
 | 2026-12-15 | Neues Erscheinungsbild: Kopfzeile mit aktiver Navigation, Seitenkopf, Karten, Kennzeichnungen, Tabellenrahmen | REQ-130, REQ-133 | – |
+| 2026-12-15 | Akte mit Seitenkopf und Reitern statt langer Seite, Jahresgebühr-Felder nur bei Jahresgebühr, Fälligkeitsliste öffnet den Reiter Fristen | REQ-138 | – |
