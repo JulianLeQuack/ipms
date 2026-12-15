@@ -50,5 +50,7 @@ export async function fristErledigen(
   const result = await completeDeadline(actor, parseId(formData.get("fristId")));
   if (!result.ok) return { fehler: result.fehler };
   revalidatePath(`/akten/${parseId(formData.get("akteId"))}`);
+  revalidatePath("/fristen");
+  revalidatePath("/");
   return { gespeichert: true };
 }

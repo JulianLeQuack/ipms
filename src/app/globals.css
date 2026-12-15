@@ -849,3 +849,51 @@ ul.aenderungen {
 .filterleiste > a.knopf-link {
   align-self: flex-end;
 }
+
+/* Startseite: Kennzahlen (REQ-043, 3) */
+.nur-screenreader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kennzahlen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--abstand-3);
+  margin-bottom: var(--abstand-4);
+}
+.kennzahl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+  padding: var(--abstand-4);
+  background: var(--farbe-flaeche);
+  border: 1px solid var(--farbe-rand);
+  border-left: 4px solid var(--farbe-rand-stark);
+  border-radius: var(--radius-gross);
+  box-shadow: var(--schatten);
+  color: var(--farbe-text-gedaempft);
+  text-decoration: none;
+}
+.kennzahl:hover {
+  border-color: var(--farbe-primaer);
+}
+.kennzahl-wert {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--farbe-text);
+  font-variant-numeric: tabular-nums;
+}
+.kennzahl-fehler {
+  border-left-color: var(--farbe-fehler);
+}
+.kennzahl-fehler .kennzahl-wert {
+  color: var(--farbe-fehler);
+}
+.kennzahl-warnung {
+  border-left-color: var(--farbe-warnung);
+}
