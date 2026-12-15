@@ -38,7 +38,7 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
     />
   );
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Fälligkeiten</h1>
       <p>Überfällige und offene Fristen der nächsten 90 Tage.</p>
       <form method="get" role="search" className="filterleiste">

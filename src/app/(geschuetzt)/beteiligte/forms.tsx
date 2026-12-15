@@ -105,7 +105,7 @@ export function AnlegenFormular({ laender }: { laender: Option[] }) {
   );
   const ref = useFehlerFokus(state);
   return (
-    <form action={formAction} ref={ref} noValidate>
+    <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <Felder laender={laender} werte={aktuelleWerte({}, state)} felder={state.felder ?? {}} />
       {state.fehler && !state.felder ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
@@ -122,7 +122,7 @@ export function AendernFormular({ laender, werte }: { laender: Option[]; werte: 
   );
   const ref = useFehlerFokus(state);
   return (
-    <form action={formAction} ref={ref} noValidate>
+    <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <input type="hidden" name="beteiligterId" value={werte.id} />
       <Felder laender={laender} werte={aktuelleWerte(werte, state)} felder={state.felder ?? {}} />
       {state.fehler && !state.felder ? <Meldung>{state.fehler}</Meldung> : null}

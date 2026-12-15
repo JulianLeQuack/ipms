@@ -6,7 +6,12 @@ export const metadata = { title: "IPMS" };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="de">
-      <body>{children}</body>
+      <body>
+        <a className="sprunglink" href="#inhalt">
+          Zum Inhalt springen
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

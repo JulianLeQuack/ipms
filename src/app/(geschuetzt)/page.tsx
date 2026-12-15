@@ -8,7 +8,7 @@ export default async function Home() {
   const user = await requireRole(ROLLEN_ALLE);
   const { overdue, soon } = await countReminders(user);
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>{APP_NAME}</h1>
       <p>IP-Management-System</p>
       <h2>Fristen</h2>

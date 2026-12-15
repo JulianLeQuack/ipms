@@ -129,7 +129,7 @@ export function AnlegenFormular({ laender, typen }: { laender: Option[]; typen: 
   const [state, formAction, pending] = useActionState<AktenZustand, FormData>(akteAnlegen, {});
   const ref = useFehlerFokus(state);
   return (
-    <form action={formAction} ref={ref} noValidate>
+    <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <Felder
         laender={laender}
         typen={typen}
@@ -156,7 +156,7 @@ export function AendernFormular({
   const [state, formAction, pending] = useActionState<AktenZustand, FormData>(akteAendern, {});
   const ref = useFehlerFokus(state);
   return (
-    <form action={formAction} ref={ref} noValidate>
+    <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <input type="hidden" name="akteId" value={werte.id} />
       <Felder
         laender={laender}

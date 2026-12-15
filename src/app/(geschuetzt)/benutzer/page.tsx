@@ -7,7 +7,7 @@ export default async function BenutzerSeite() {
   const actor = await requireRole(ROLLEN_ADMIN);
   const users = await listUsers(actor);
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Benutzer</h1>
       <h2>Benutzer anlegen</h2>
       <AnlegenFormular />

@@ -17,7 +17,7 @@ export default async function BeteiligterPage({ params }: { params: Promise<{ id
   const akten = await listCasesOfParty(user, party.id);
   const darfSchreiben = authorize(user, ROLLEN_BEARBEITEN).ok;
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <p>
         <Link href="/beteiligte">Zurück zu den Beteiligten</Link>
       </p>

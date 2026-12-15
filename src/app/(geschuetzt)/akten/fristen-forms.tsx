@@ -15,7 +15,7 @@ export function FristFormular({ akteId, arten }: { akteId: number; arten: Titel 
   const werte = state.werte ?? {};
   const felder = state.felder ?? {};
   return (
-    <form action={formAction} ref={ref} noValidate>
+    <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <input type="hidden" name="akteId" value={akteId} />
       <Auswahl
         label="Art"

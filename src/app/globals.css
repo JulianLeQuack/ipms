@@ -224,3 +224,46 @@ th a:hover {
   align-items: flex-end;
   margin-bottom: var(--abstand-3);
 }
+
+main:focus {
+  outline: none;
+}
+.sprunglink {
+  position: absolute;
+  left: var(--abstand-2);
+  top: -4rem;
+  padding: var(--abstand-2) var(--abstand-3);
+  background: var(--farbe-flaeche);
+  border: 2px solid var(--farbe-primaer);
+  border-radius: var(--radius);
+  z-index: 10;
+}
+.sprunglink:focus {
+  top: var(--abstand-2);
+}
+/* Ladezustand (REQ-133, 3): laufende Aktionen zeigen sofort einen Spinner am Knopf. */
+button:disabled::after {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: var(--abstand-2);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: drehen 0.8s linear infinite;
+}
+@keyframes drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:disabled::after {
+    animation: none;
+  }
+}
+.laden {
+  color: var(--farbe-text-gedaempft);
+}

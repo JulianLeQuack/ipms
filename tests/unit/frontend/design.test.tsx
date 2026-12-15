@@ -87,3 +87,26 @@ describe("REQ-130: Feld-Komponenten", () => {
     expect(renderToStaticMarkup(<Meldung art="erfolg">Ok</Meldung>)).toContain('role="status"');
   });
 });
+
+describe("REQ-133: Ladezustand", () => {
+  it("REQ-133: [3] laufende Aktionen zeigen sofort einen Spinner am deaktivierten Knopf", () => {
+    expect(css).toMatch(/button:disabled::after\s*{[^}]*animation:\s*drehen/);
+    expect(css).toMatch(/prefers-reduced-motion/);
+  });
+
+  it("REQ-133: [3] Seitenwechsel zeigt sofort einen Ladehinweis", async () => {
+    const { default: Laden } = await import("../../../src/app/(geschuetzt)/loading");
+    const html = renderToStaticMarkup(<Laden />);
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Wird geladen");
+  });
+
+  it("REQ-133: [2] Leerzustand erklärt, was zu tun ist", async () => {
+    const { LeerZustand } = await import("../../../src/components/ui/liste");
+    const html = renderToStaticMarkup(
+      <LeerZustand hinweis="Bitte den Filter ändern.">Keine Fristen gefunden.</LeerZustand>,
+    );
+    expect(html).toContain("Keine Fristen gefunden.");
+    expect(html).toContain("Bitte den Filter ändern.");
+  });
+});

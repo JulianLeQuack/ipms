@@ -328,7 +328,8 @@ export async function seedCases(
   await withClient(databaseUrl, async (c) => {
     await c.query(
       `INSERT INTO cases (internal_number, type, title, country, status, status_date)
-       SELECT '9' || lpad((floor(random() * 1000)::int + g * 1000)::text, 3, '0') || '-' || lpad(g::text, 4, '0'),
+       SELECT '9999-' || lpad((g + (SELECT coalesce(max(substr(internal_number, 6)::int), 0)
+                                    FROM cases WHERE internal_number ~ '^9999-[0-9]+$'))::text, 6, '0'),
               'patent', $1 || ' ' || lpad(g::text, 3, '0'), 'DE', 'in_preparation', current_date
        FROM generate_series(1, $2::int) g`,
       [titel, anzahl],

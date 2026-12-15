@@ -39,7 +39,7 @@ Akzeptanzkriterien:
 4. Das System SOLL nach einem Fehler nie ein Passwort ins Formular zurückgeben; Anmeldung und Benutzeranlage zeigen ihre Fehler bewusst als Formularmeldung.
 
 ### REQ-133: Einheitliche Seiten, Leer- und Ladezustände
-Status: approved
+Status: active
 
 Akzeptanzkriterien:
 1. Das System SOLL Tabellen, Dialoge, Meldungen und Seitenrahmen auf allen Seiten mit denselben Komponenten darstellen.
@@ -57,15 +57,15 @@ Akzeptanzkriterien:
 4. FALLS eine angeforderte Seite oder Sortierung ungültig ist, DANN SOLL das System auf Seite 1 bzw. die Standardsortierung zurückfallen.
 
 ### REQ-135: Ladezeit und Bundle-Budget
-Status: approved
+Status: active
 
 Akzeptanzkriterien:
 1. Das System SOLL für Startseite, Akten- und Fälligkeitsliste einen Largest Contentful Paint unter 2,5 s und INP unter 200 ms erreichen.
 2. Das System SOLL das JavaScript je Seite auf höchstens 200 KB (gzip) begrenzen.
-3. FALLS das Budget überschritten wird, DANN SOLL die CI fehlschlagen.
+3. FALLS das Budget überschritten wird, DANN SOLL die CI fehlschlagen (der Akzeptanztest misst gzip-Größe, LCP und Interaktionsdauer).
 
 ### REQ-136: Barrierefreiheit (Basis, WCAG 2.2 AA)
-Status: approved
+Status: active
 
 Akzeptanzkriterien:
 1. Das System SOLL alle Funktionen per Tastatur bedienbar machen und einen Link „Zum Inhalt springen“ bieten.
@@ -79,4 +79,5 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 |-------|----------|-----------|----|
 | 2026-12-15 | Spec angelegt, REQ-130 umgesetzt | REQ-130 bis REQ-136 | #24 |
 | 2026-12-15 | Datepicker, Feldfehler, Eingabeerhalt, Fokus | REQ-131, REQ-132 | #25 |
-| 2026-12-15 | Listen seitenweise, sortierbar, Leerzustände der Listen | REQ-134 | – |
+| 2026-12-15 | Listen seitenweise, sortierbar, Leerzustände der Listen | REQ-134 | #26 |
+| 2026-12-15 | Ladezustand, Warnung bei ungespeicherten Änderungen, Bundle-/Vitals-Budget, axe, Sprunglink | REQ-133, REQ-135, REQ-136 | – |

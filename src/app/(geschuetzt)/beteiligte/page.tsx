@@ -37,7 +37,7 @@ export default async function BeteiligtePage({ searchParams }: { searchParams: P
     />
   );
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Beteiligte</h1>
       <form method="get" role="search" className="filterleiste">
         <Feld label="Suche nach Name" name="suche" type="search" defaultValue={suche} />
