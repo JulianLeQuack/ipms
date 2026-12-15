@@ -280,3 +280,22 @@ button:disabled::after {
   gap: var(--abstand-2);
   align-items: center;
 }
+
+/* Sprungmarken (REQ-138) */
+.knopf-link {
+  display: inline-block;
+  padding: var(--abstand-2) var(--abstand-3);
+  border-radius: var(--radius);
+  background: var(--farbe-primaer);
+  color: var(--farbe-primaer-text);
+  text-decoration: none;
+}
+.abschnittsnavigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-3);
+  margin: var(--abstand-3) 0;
+}
+h2[id] {
+  scroll-margin-top: var(--abstand-3);
+}
