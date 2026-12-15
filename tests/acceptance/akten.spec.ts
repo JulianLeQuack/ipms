@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createUser, uniqueEmail } from "./support/db";
+import { createUser, seedCases, uniqueEmail } from "./support/db";
 import { afterAction, field, loginToHome } from "./support/ui";
 
 function anlegenForm(page: import("@playwright/test").Page) {
@@ -113,6 +113,33 @@ test.describe("Akten", () => {
     await expect(field(form, "anmeldedatum")).toHaveValue("31.02.2026");
     const beschreibung = await titel.getAttribute("aria-describedby");
     await expect(page.locator(`#${beschreibung}`)).toHaveText("Bitte einen Titel angeben.");
+  });
+
+  test("REQ-134: [1, 2] Liste ist seitenweise (50), Navigation und Sortierung behalten die Suche", async ({
+    page,
+  }) => {
+    const lesen = await createUser({ role: "lesen" });
+    const token = `Seite${uniqueEmail("s").replace(/\W/g, "")}`;
+    await seedCases(token, 55);
+    await loginToHome(page, lesen.email, lesen.password);
+    await page.goto(`/akten?suche=${token}`);
+
+    await expect(page.locator("tbody tr")).toHaveCount(50);
+    await expect(page.getByText("1–50 von 55")).toBeVisible();
+    await page.getByRole("link", { name: "Weiter" }).click();
+    await expect(page).toHaveURL(/seite=2/);
+    await expect(page.locator("tbody tr")).toHaveCount(5);
+    await expect(page.getByText("51–55 von 55")).toBeVisible();
+
+    await page.getByRole("link", { name: /^Titel/ }).click();
+    await expect(page).toHaveURL(/sortierung=titel/);
+    await expect(page).not.toHaveURL(/seite=/);
+    await expect(page.locator("th[aria-sort=ascending]")).toHaveText(/Titel/);
+    await expect(page.locator("tbody tr").first()).toContainText(`${token} 001`);
+
+    // ungültige Seite fällt auf Seite 1 zurück
+    await page.goto(`/akten?suche=${token}&seite=999&sortierung=gibtsnicht`);
+    await expect(page.getByText("1–50 von 55")).toBeVisible();
   });
 
   test("REQ-032: [1, 3] REQ-023: [1, 2] Anmelder verknüpfen, anmelden; verknüpfter Beteiligter ist geschützt und zeigt seine Akten", async ({

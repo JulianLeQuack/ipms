@@ -12,6 +12,15 @@ import {
 import { withTransaction } from "../db/pool";
 import { countryName } from "../parties/countries";
 import { escapeLike } from "../parties/validation";
+import {
+  SEITENGROESSE,
+  paginiere,
+  parseSeite,
+  parseSortierung,
+  seitenInfo,
+  type Seite,
+  type Sortierung,
+} from "../listen";
 import { MELDUNG_AKTEN as M } from "./messages";
 import {
   STATUS_TITEL,
@@ -247,7 +256,24 @@ export async function changeCaseStatus(
   }, "changeCaseStatus").catch(speicherFehler);
 }
 
-/** Suche und Filter (REQ-034); neueste interne Nummer zuerst. */
+/** Erlaubte Sortierspalten und ihre SQL-Ausdrücke (nur diese Werte erreichen die Abfrage). */
+const SORT_SQL: Record<string, string> = {
+  nummer: "internal_number",
+  titel: "lower(title)",
+  typ: "type",
+  land: "country",
+  aktenzeichen: "official_number",
+  status: "status",
+};
+export const AKTEN_SORTIERUNG = Object.keys(SORT_SQL);
+export const AKTEN_STANDARD: Sortierung = { schluessel: "nummer", richtung: "desc" };
+
+const AKTEN_WHERE = `(internal_number ILIKE $1 OR title ILIKE $1 OR official_number ILIKE $1)
+         AND ($2::text IS NULL OR type = $2)
+         AND ($3::text IS NULL OR country = $3)
+         AND ($4::text IS NULL OR status = $4)`;
+
+/** Suche und Filter (REQ-034); neueste interne Nummer zuerst. Ungeteilt, für interne Zwecke. */
 export async function searchCases(
   actor: SessionUser,
   raw: Record<string, unknown>,
@@ -258,15 +284,42 @@ export async function searchCases(
   return withTransaction(async (client) => {
     const { rows } = await client.query<Case>(
       `${SELECT}
-       WHERE (internal_number ILIKE $1 OR title ILIKE $1 OR official_number ILIKE $1)
-         AND ($2::text IS NULL OR type = $2)
-         AND ($3::text IS NULL OR country = $3)
-         AND ($4::text IS NULL OR status = $4)
+       WHERE ${AKTEN_WHERE}
        ORDER BY internal_number DESC`,
       [like, f.type, f.country, f.status],
     );
     return rows;
   }, "searchCases");
+}
+
+/** Seitenweise Akten (REQ-134): 50 je Seite, sortierbar, mit Gesamtzahl. */
+export async function searchCasesPage(
+  actor: SessionUser,
+  raw: Record<string, unknown>,
+  anfrage: { seite?: unknown; sortierung?: unknown; richtung?: unknown } = {},
+): Promise<Seite<Case>> {
+  requireReader(actor);
+  const f: CaseFilter = parseCaseFilter(raw);
+  const like = `%${escapeLike(f.text)}%`;
+  const sortierung = parseSortierung(anfrage, AKTEN_SORTIERUNG, AKTEN_STANDARD);
+  const spalte = SORT_SQL[sortierung.schluessel] as string;
+  const richtung = sortierung.richtung === "desc" ? "DESC" : "ASC";
+  return withTransaction(async (client) => {
+    const { rows: z } = await client.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM cases WHERE ${AKTEN_WHERE}`,
+      [like, f.type, f.country, f.status],
+    );
+    const gesamt = (z[0] as { n: number }).n;
+    const info = seitenInfo(gesamt, parseSeite(anfrage.seite));
+    const { rows } = await client.query<Case>(
+      `${SELECT}
+       WHERE ${AKTEN_WHERE}
+       ORDER BY ${spalte} ${richtung} NULLS LAST, id DESC
+       LIMIT ${SEITENGROESSE} OFFSET ${info.offset}`,
+      [like, f.type, f.country, f.status],
+    );
+    return paginiere(rows, gesamt, info.seite, info.seitenzahl, sortierung);
+  }, "searchCasesPage");
 }
 
 export async function getCase(actor: SessionUser, caseId: unknown): Promise<Case | null> {

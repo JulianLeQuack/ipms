@@ -318,3 +318,20 @@ export async function restoreAuditInserts(databaseUrl = e2eDatabaseUrl()): Promi
     `),
   );
 }
+
+/** Legt `anzahl` Akten mit dem Titel "<titel> <n>" direkt an (Testdaten für Listen mit mehreren Seiten). */
+export async function seedCases(
+  titel: string,
+  anzahl: number,
+  databaseUrl = e2eDatabaseUrl(),
+): Promise<void> {
+  await withClient(databaseUrl, async (c) => {
+    await c.query(
+      `INSERT INTO cases (internal_number, type, title, country, status, status_date)
+       SELECT '9' || lpad((floor(random() * 1000)::int + g * 1000)::text, 3, '0') || '-' || lpad(g::text, 4, '0'),
+              'patent', $1 || ' ' || lpad(g::text, 3, '0'), 'DE', 'in_preparation', current_date
+       FROM generate_series(1, $2::int) g`,
+      [titel, anzahl],
+    );
+  });
+}

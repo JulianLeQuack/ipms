@@ -48,7 +48,7 @@ Akzeptanzkriterien:
 4. WENN ein Benutzer eine Seite mit ungespeicherten Änderungen verlässt, DANN SOLL das System warnen.
 
 ### REQ-134: Paginierte, sortier- und filterbare Listen
-Status: approved
+Status: active
 
 Akzeptanzkriterien:
 1. Das System SOLL Akten-, Fristen- und Beteiligtenlisten serverseitig paginieren (Standard 50 Einträge).
@@ -78,4 +78,5 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-15 | Spec angelegt, REQ-130 umgesetzt | REQ-130 bis REQ-136 | #24 |
-| 2026-12-15 | Datepicker, Feldfehler, Eingabeerhalt, Fokus | REQ-131, REQ-132 | – |
+| 2026-12-15 | Datepicker, Feldfehler, Eingabeerhalt, Fokus | REQ-131, REQ-132 | #25 |
+| 2026-12-15 | Listen seitenweise, sortierbar, Leerzustände der Listen | REQ-134 | – |
