@@ -92,7 +92,7 @@ test("REQ-042: [1, 2, 3] REQ-043: [1] überfällige Frist in Liste, an der Akte 
   await field(page, "akte").fill(titel);
   await page.getByRole("button", { name: "Filtern" }).click();
   const zeile = page.getByRole("row", { name: /15\.01\.2020/ });
-  await expect(zeile).toContainText("(überfällig)");
+  await expect(zeile).toContainText("überfällig");
   await expect(zeile).toContainText("Längst fällig");
   await field(page, "akte").fill("gibt-es-nicht-xyz");
   await page.getByRole("button", { name: "Filtern" }).click();

@@ -33,7 +33,7 @@ function Felder({
   felder: PartyFieldErrors;
 }) {
   return (
-    <>
+    <div className="formular-raster">
       <Feld
         label="Name"
         name="name"
@@ -81,7 +81,7 @@ function Felder({
         defaultValue={werte.email ?? ""}
         fehler={felder.email}
       />
-    </>
+    </div>
   );
 }
 

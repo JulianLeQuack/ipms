@@ -46,7 +46,7 @@ function Felder({
   felder: CaseFieldErrors;
 }) {
   return (
-    <>
+    <div className="formular-raster">
       <Auswahl
         label="Typ"
         name="typ"
@@ -107,7 +107,7 @@ function Felder({
         defaultValue={werte.grantDate ?? ""}
         fehler={felder.grantDate}
       />
-    </>
+    </div>
   );
 }
 

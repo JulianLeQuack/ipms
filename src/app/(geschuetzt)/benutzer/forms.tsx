@@ -18,32 +18,34 @@ export function AnlegenFormular() {
   const ref = useFehlerFokus(state);
   return (
     <form action={formAction} ref={ref} data-ungespeichert>
-      <Feld
-        label="E-Mail-Adresse"
-        name="email"
-        type="text"
-        inputMode="email"
-        autoComplete="off"
-        defaultValue={state.werte?.email ?? ""}
-      />
-      <Auswahl
-        label="Rolle"
-        name="rolle"
-        key={state.werte?.rolle ?? "lesen"} // React übernimmt ein geändertes defaultValue von select nicht
-        defaultValue={state.werte?.rolle ?? "lesen"}
-      >
-        {ROLLEN.map((r) => (
-          <option key={r.wert} value={r.wert}>
-            {r.titel}
-          </option>
-        ))}
-      </Auswahl>
-      <Feld
-        label="Startpasswort (mindestens 12 Zeichen)"
-        name="startpasswort"
-        type="password"
-        autoComplete="new-password"
-      />
+      <div className="formular-raster">
+        <Feld
+          label="E-Mail-Adresse"
+          name="email"
+          type="text"
+          inputMode="email"
+          autoComplete="off"
+          defaultValue={state.werte?.email ?? ""}
+        />
+        <Auswahl
+          label="Rolle"
+          name="rolle"
+          key={state.werte?.rolle ?? "lesen"} // React übernimmt ein geändertes defaultValue von select nicht
+          defaultValue={state.werte?.rolle ?? "lesen"}
+        >
+          {ROLLEN.map((r) => (
+            <option key={r.wert} value={r.wert}>
+              {r.titel}
+            </option>
+          ))}
+        </Auswahl>
+        <Feld
+          label="Startpasswort (mindestens 12 Zeichen)"
+          name="startpasswort"
+          type="password"
+          autoComplete="new-password"
+        />
+      </div>
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Benutzer anlegen

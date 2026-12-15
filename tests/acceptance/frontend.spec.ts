@@ -185,4 +185,22 @@ test.describe("Frontend", () => {
     await page.goto("/dokumente/999999");
     await expect(page.locator("main#inhalt").getByText("Dokument nicht gefunden.")).toBeVisible();
   });
+
+  test("REQ-133: [6, 7] Hauptnavigation kennzeichnet den aktuellen Bereich, Status erscheint als Kennzeichnung", async ({
+    page,
+  }) => {
+    await anmelden(page, "admin");
+    await seedCases(`Navigation ${Date.now()}`, 1);
+    const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+    await page.goto("/akten");
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("Akten");
+    await expect(page.locator("tbody .badge").first()).toBeVisible();
+    await page.locator("tbody a").first().click();
+    await expect(page).toHaveURL(/\/akten\/\d+$/);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("Akten");
+    await page.goto("/fristen");
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("Fristen");
+    await page.goto("/");
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("Start");
+  });
 });

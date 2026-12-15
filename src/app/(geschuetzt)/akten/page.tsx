@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ROLLEN_ALLE, ROLLEN_BEARBEITEN, authorize } from "@/lib/auth/roles";
 import { Auswahl, Feld } from "@/components/ui/feld";
 import { LeerZustand, Seitenleiste, Sortierkopf } from "@/components/ui/liste";
+import { Karte, Seitenkopf } from "@/components/ui/seite";
+import { AktenStatus } from "@/components/ui/status";
 import { searchCasesPage } from "@/lib/cases/cases";
 import { MELDUNG_AKTEN } from "@/lib/cases/messages";
 import { STATUS_TITEL, TYP_TITEL } from "@/lib/cases/validation";
@@ -48,14 +50,17 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
   );
   return (
     <main id="inhalt" tabIndex={-1}>
-      <h1>Akten</h1>
-      {darfSchreiben ? (
-        <p>
-          <a href="#neu" className="knopf-link">
-            Neue Akte anlegen
-          </a>
-        </p>
-      ) : null}
+      <Seitenkopf
+        titel="Akten"
+        untertitel="Schutzrechte suchen, filtern und öffnen."
+        aktionen={
+          darfSchreiben ? (
+            <a href="#neu" className="knopf-link">
+              Neue Akte anlegen
+            </a>
+          ) : null
+        }
+      />
       <form method="get" role="search" className="filterleiste">
         <Feld
           label="Suche (Titel, Nummer, Aktenzeichen)"
@@ -89,9 +94,7 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
         </Auswahl>
         <input type="hidden" name="sortierung" value={parameter.sortierung} />
         <input type="hidden" name="richtung" value={parameter.richtung} />
-        <div className="feld">
-          <button type="submit">Suchen</button>
-        </div>
+        <button type="submit">Suchen</button>
       </form>
       {liste.zeilen.length === 0 ? (
         <LeerZustand
@@ -107,32 +110,38 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
         </LeerZustand>
       ) : (
         <>
-          <table>
-            <thead>
-              <tr>
-                {kopf("nummer", "Nummer")}
-                {kopf("titel", "Titel")}
-                {kopf("typ", "Typ")}
-                {kopf("land", "Land")}
-                {kopf("aktenzeichen", "Aktenzeichen")}
-                {kopf("status", "Status")}
-              </tr>
-            </thead>
-            <tbody>
-              {liste.zeilen.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <Link href={`/akten/${c.id}`}>{c.internalNumber}</Link>
-                  </td>
-                  <td>{c.title}</td>
-                  <td>{TYP_TITEL[c.type]}</td>
-                  <td>{countryName(c.country)}</td>
-                  <td>{c.officialNumber ?? ""}</td>
-                  <td>{STATUS_TITEL[c.status]}</td>
+          <div className="tabelle-rahmen">
+            <table>
+              <thead>
+                <tr>
+                  {kopf("nummer", "Nummer")}
+                  {kopf("titel", "Titel")}
+                  {kopf("typ", "Typ")}
+                  {kopf("land", "Land")}
+                  {kopf("aktenzeichen", "Aktenzeichen")}
+                  {kopf("status", "Status")}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {liste.zeilen.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <Link href={`/akten/${c.id}`} className="mono">
+                        {c.internalNumber}
+                      </Link>
+                    </td>
+                    <td>{c.title}</td>
+                    <td>{TYP_TITEL[c.type]}</td>
+                    <td>{countryName(c.country)}</td>
+                    <td className="mono">{c.officialNumber ?? ""}</td>
+                    <td>
+                      <AktenStatus status={c.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Seitenleiste
             basis="/akten"
             parameter={parameter}
@@ -143,10 +152,9 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
         </>
       )}
       {darfSchreiben ? (
-        <>
-          <h2 id="neu">Akte anlegen</h2>
+        <Karte titel="Akte anlegen" id="neu">
           <AnlegenFormular laender={laender} typen={TYP_TITEL} />
-        </>
+        </Karte>
       ) : null}
     </main>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Auswahl, Feld } from "@/components/ui/feld";
+import { Badge, Seitenkopf } from "@/components/ui/seite";
 import { LeerZustand, Seitenleiste, Sortierkopf } from "@/components/ui/liste";
 import { ROLLEN_ALLE } from "@/lib/auth/roles";
 import { formatDate } from "@/lib/cases/validation";
@@ -39,8 +40,10 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
   );
   return (
     <main id="inhalt" tabIndex={-1}>
-      <h1>Fälligkeiten</h1>
-      <p>Überfällige und offene Fristen der nächsten 90 Tage.</p>
+      <Seitenkopf
+        titel="Fälligkeiten"
+        untertitel="Überfällige und offene Fristen der nächsten 90 Tage."
+      />
       <form method="get" role="search" className="filterleiste">
         <Auswahl label="Art" name="art" defaultValue={filter.kind ?? ""}>
           <option value="">alle</option>
@@ -66,9 +69,7 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
         />
         <input type="hidden" name="sortierung" value={parameter.sortierung} />
         <input type="hidden" name="richtung" value={parameter.richtung} />
-        <div className="feld">
-          <button type="submit">Filtern</button>
-        </div>
+        <button type="submit">Filtern</button>
       </form>
       {liste.zeilen.length === 0 ? (
         <LeerZustand
@@ -82,35 +83,43 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
         </LeerZustand>
       ) : (
         <>
-          <table>
-            <thead>
-              <tr>
-                {kopf("faellig", "Fällig am")}
-                {kopf("art", "Art")}
-                {kopf("akte", "Akte")}
-                {kopf("land", "Land")}
-                <th scope="col">Beschreibung</th>
-              </tr>
-            </thead>
-            <tbody>
-              {liste.zeilen.map((f) => (
-                <tr key={f.id}>
-                  <td>
-                    {formatDate(f.dueDate)}
-                    {f.overdue ? <strong> (überfällig)</strong> : null}
-                  </td>
-                  <td>{ART_TITEL[f.kind]}</td>
-                  <td>
-                    <Link href={`/akten/${f.caseId}`}>
-                      {f.internalNumber} {f.title}
-                    </Link>
-                  </td>
-                  <td>{countryName(f.country)}</td>
-                  <td>{f.description}</td>
+          <div className="tabelle-rahmen">
+            <table>
+              <thead>
+                <tr>
+                  {kopf("faellig", "Fällig am")}
+                  {kopf("art", "Art")}
+                  {kopf("akte", "Akte")}
+                  {kopf("land", "Land")}
+                  <th scope="col">Beschreibung</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {liste.zeilen.map((f) => (
+                  <tr key={f.id}>
+                    <td>
+                      <span className="faellig">
+                        {formatDate(f.dueDate)}
+                        {f.overdue ? <Badge ton="fehler">überfällig</Badge> : null}
+                      </span>
+                    </td>
+                    <td>
+                      <Badge ton={f.kind === "annual_fee" ? "info" : "neutral"}>
+                        {ART_TITEL[f.kind]}
+                      </Badge>
+                    </td>
+                    <td>
+                      <Link href={`/akten/${f.caseId}`}>
+                        <span className="mono">{f.internalNumber}</span> {f.title}
+                      </Link>
+                    </td>
+                    <td>{countryName(f.country)}</td>
+                    <td>{f.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <Seitenleiste
             basis="/fristen"
             parameter={parameter}
