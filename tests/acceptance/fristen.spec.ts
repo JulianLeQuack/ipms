@@ -60,3 +60,36 @@ test.describe("Fristen und Jahresgebühren", () => {
     await expect(page.getByText(/erledigt am \d{2}\.\d{2}\.\d{4} von /)).toBeVisible();
   });
 });
+
+test("REQ-042: [1, 2, 3] REQ-043: [1] überfällige Frist in Liste, an der Akte und als Zahl auf der Startseite", async ({
+  page,
+}) => {
+  const bearbeiter = await createUser({ role: "bearbeiter" });
+  await loginToHome(page, bearbeiter.email, bearbeiter.password);
+  await page.goto("/akten");
+  await page.waitForLoadState("networkidle");
+  const titel = `Fällig ${uniqueEmail("d")}`;
+  const aForm = page.locator("form:has(button:text('Akte anlegen'))");
+  await field(aForm, "titel").fill(titel);
+  await afterAction(page, () => aForm.locator('button[type="submit"]').click());
+  await expect(page).toHaveURL(/\/akten\/\d+$/);
+  await page.waitForLoadState("networkidle");
+  const form = page.locator("form:has(button:text('Frist anlegen'))");
+  await field(form, "faelligkeit").fill("2020-01-15");
+  await field(form, "beschreibung").fill("Längst fällig");
+  await afterAction(page, () => form.locator('button[type="submit"]').click());
+  await expect(page.getByText("überfällig –")).toBeVisible();
+
+  await page.goto("/fristen");
+  await field(page, "akte").fill(titel);
+  await page.getByRole("button", { name: "Filtern" }).click();
+  const zeile = page.getByRole("row", { name: /15\.01\.2020/ });
+  await expect(zeile).toContainText("(überfällig)");
+  await expect(zeile).toContainText("Längst fällig");
+  await field(page, "akte").fill("gibt-es-nicht-xyz");
+  await page.getByRole("button", { name: "Filtern" }).click();
+  await expect(page.getByText("Keine Fristen gefunden.")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByText(/\d+ überfällig, \d+ in den nächsten 14 Tagen fällig/)).toBeVisible();
+});

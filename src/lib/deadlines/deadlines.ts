@@ -8,11 +8,14 @@ import {
   type SessionUser,
 } from "../auth/roles";
 import { berlinToday } from "../cases/cases";
+import { isCountryCode } from "../parties/countries";
+import { escapeLike } from "../parties/validation";
 import { formatDate } from "../cases/validation";
 import { withTransaction } from "../db/pool";
 import { MELDUNG_FRISTEN as M } from "./messages";
 import {
   ART_TITEL,
+  isDeadlineKind,
   parseDeadlineInput,
   type DeadlineInput,
   type DeadlineKind,
@@ -30,7 +33,15 @@ export type Deadline = {
   feeYear: number | null;
   amount: string | null;
   currency: string | null;
+  overdue: boolean;
 };
+export type DueDeadline = Deadline & {
+  caseId: number;
+  internalNumber: string;
+  title: string;
+  country: string;
+};
+export type DueFilter = { kind: DeadlineKind | null; country: string | null; text: string };
 export type CreateResult =
   { ok: true; id: number } | { ok: false; felder: FieldErrors; allgemein?: string };
 export type CompleteResult = { ok: true; id: number } | { ok: false; fehler: string };
@@ -177,7 +188,11 @@ export async function completeDeadline(
 }
 
 /** Fristen einer Akte, nach Fälligkeit aufsteigend (REQ-040, 9; REQ-041, 6). */
-export async function listCaseDeadlines(actor: SessionUser, caseId: unknown): Promise<Deadline[]> {
+export async function listCaseDeadlines(
+  actor: SessionUser,
+  caseId: unknown,
+  now: Date = new Date(),
+): Promise<Deadline[]> {
   requireReader(actor);
   const id = parseId(caseId);
   if (id === null) return [];
@@ -185,12 +200,67 @@ export async function listCaseDeadlines(actor: SessionUser, caseId: unknown): Pr
     const { rows } = await client.query<Deadline>(
       `SELECT d.id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS "dueDate", d.description, d.status,
               to_char(d.done_date, 'YYYY-MM-DD') AS "doneDate", u.email AS "doneBy",
-              d.fee_year AS "feeYear", d.amount::text AS amount, d.currency
+              d.fee_year AS "feeYear", d.amount::text AS amount, d.currency,
+              (d.status = 'open' AND d.due_date < $2::date) AS overdue
        FROM deadlines d LEFT JOIN users u ON u.id = d.done_by
        WHERE d.case_id = $1
        ORDER BY d.due_date, d.id`,
-      [id],
+      [id, berlinToday(now)],
     );
     return rows;
   }, "listCaseDeadlines");
+}
+
+/** Unbekannte Filterwerte werden ignoriert (REQ-042, 5). */
+export function parseDueFilter(raw: Record<string, unknown>): DueFilter {
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const country = str(raw.country).toUpperCase();
+  return {
+    kind: isDeadlineKind(raw.kind) ? raw.kind : null,
+    country: isCountryCode(country) ? country : null,
+    text: str(raw.case),
+  };
+}
+
+/** Offene Fristen: überfällige und die der nächsten 90 Tage, aufsteigend (REQ-042, 1, 2, 6). */
+export async function listDueDeadlines(
+  actor: SessionUser,
+  raw: Record<string, unknown>,
+  now: Date = new Date(),
+): Promise<DueDeadline[]> {
+  requireReader(actor);
+  const f = parseDueFilter(raw);
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<DueDeadline>(
+      `SELECT d.id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS "dueDate", d.description, d.status,
+              NULL AS "doneDate", NULL AS "doneBy", d.fee_year AS "feeYear",
+              d.amount::text AS amount, d.currency, (d.due_date < $1::date) AS overdue,
+              c.id AS "caseId", c.internal_number AS "internalNumber", c.title, c.country
+       FROM deadlines d JOIN cases c ON c.id = d.case_id
+       WHERE d.status = 'open' AND d.due_date <= $1::date + 90
+         AND ($2::text IS NULL OR d.kind = $2)
+         AND ($3::text IS NULL OR c.country = $3)
+         AND (c.internal_number ILIKE $4 OR c.title ILIKE $4)
+       ORDER BY d.due_date, c.internal_number, d.id`,
+      [berlinToday(now), f.kind, f.country, `%${escapeLike(f.text)}%`],
+    );
+    return rows;
+  }, "listDueDeadlines");
+}
+
+/** Anzahl überfälliger und in 14 Tagen fälliger offener Fristen (REQ-043). */
+export async function countReminders(
+  actor: SessionUser,
+  now: Date = new Date(),
+): Promise<{ overdue: number; soon: number }> {
+  requireReader(actor);
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<{ overdue: number; soon: number }>(
+      `SELECT count(*) FILTER (WHERE due_date < $1::date)::int AS overdue,
+              count(*) FILTER (WHERE due_date >= $1::date)::int AS soon
+       FROM deadlines WHERE status = 'open' AND due_date <= $1::date + 14`,
+      [berlinToday(now)],
+    );
+    return rows[0] as { overdue: number; soon: number };
+  }, "countReminders");
 }
