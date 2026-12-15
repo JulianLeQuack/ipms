@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ROLLEN_BEARBEITEN } from "@/lib/auth/roles";
-import { completeDeadline, createDeadline } from "@/lib/deadlines/deadlines";
+import { cancelDeadline, completeDeadline, createDeadline } from "@/lib/deadlines/deadlines";
 import type { FieldErrors } from "@/lib/deadlines/validation";
 import { requireRole } from "../../_auth/require-role";
 
@@ -53,4 +53,23 @@ export async function fristErledigen(
   revalidatePath("/fristen");
   revalidatePath("/");
   return { gespeichert: true };
+}
+
+export type StornoZustand = { felder?: { grund?: string }; fehler?: string; grund?: string };
+
+/** Frist mit Pflichtgrund stornieren (REQ-044). */
+export async function fristStornieren(
+  _prev: StornoZustand,
+  formData: FormData,
+): Promise<StornoZustand> {
+  const actor = await requireRole(ROLLEN_BEARBEITEN);
+  const roh = formData.get("grund");
+  const grund = typeof roh === "string" ? roh : "";
+  const result = await cancelDeadline(actor, parseId(formData.get("fristId")), { grund });
+  if (!result.ok)
+    return "felder" in result ? { felder: result.felder, grund } : { fehler: result.fehler, grund };
+  revalidatePath(`/akten/${parseId(formData.get("akteId"))}`);
+  revalidatePath("/fristen");
+  revalidatePath("/");
+  return {};
 }

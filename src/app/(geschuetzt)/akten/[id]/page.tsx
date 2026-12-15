@@ -16,7 +16,7 @@ import { Badge, Karte, Seitenkopf } from "@/components/ui/seite";
 import { AktenStatus } from "@/components/ui/status";
 import { requireRole } from "../../../_auth/require-role";
 import { DokumentFormular, LoeschenFormular } from "../dokumente-forms";
-import { ErledigenFormular, FristFormular } from "../fristen-forms";
+import { ErledigenFormular, FristFormular, StornierenFormular } from "../fristen-forms";
 import {
   AendernFormular,
   BeteiligterHinzufuegenFormular,
@@ -154,7 +154,7 @@ export default async function AktePage({
                   </thead>
                   <tbody>
                     {fristen.map((f) => (
-                      <tr key={f.id}>
+                      <tr key={f.id} className={f.status === "cancelled" ? "storniert" : undefined}>
                         <td>
                           <Faelligkeit f={f} />
                         </td>
@@ -169,6 +169,11 @@ export default async function AktePage({
                             <span className="gedaempft">
                               erledigt am {formatDate(f.doneDate)} von {f.doneBy ?? "–"}
                             </span>
+                          ) : f.status === "cancelled" ? (
+                            <span className="gedaempft">
+                              <Badge>storniert</Badge> am {formatDate(f.cancelledDate)} von{" "}
+                              {f.cancelledBy ?? "–"}: {f.cancelReason}
+                            </span>
                           ) : (
                             "offen"
                           )}
@@ -176,7 +181,10 @@ export default async function AktePage({
                         {darfSchreiben ? (
                           <td>
                             {f.status === "open" ? (
-                              <ErledigenFormular akteId={akte.id} fristId={f.id} />
+                              <div className="zeilen-aktionen">
+                                <ErledigenFormular akteId={akte.id} fristId={f.id} />
+                                <StornierenFormular akteId={akte.id} fristId={f.id} />
+                              </div>
                             ) : null}
                           </td>
                         ) : null}
