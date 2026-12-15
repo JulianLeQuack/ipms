@@ -22,6 +22,7 @@ Web-Anwendung. TypeScript, Next.js, PostgreSQL in Docker, Dokumente im Dateisyst
 5. Fristen und Jahresgebühren mit Fälligkeitsliste: `specs/features/deadlines/spec.md`
 6. Dokumente pro Akte: `specs/features/documents/spec.md`
 7. Frontend/UX (letzter Schritt, nach allen Fachfeatures): Bedienbarkeit, einheitliches Design, Performance. Anforderungen siehe unten; die Feature-Spec `specs/features/frontend/spec.md` wird erst zu Beginn dieses Schritts angelegt.
+8. Lokale KI (ganz am Ende, nach Frontend/UX; setzt 3 bis 6 und das Audit-Log voraus): `specs/features/ai/spec.md`
 
 Features 3 und 4 hängen aufeinander auf (Akten verweisen auf Beteiligte), 5 und 6 auf Akten. Parallel nur: 5 und 6 nach Abschluss von 4.
 
@@ -38,7 +39,7 @@ Gilt für alle bestehenden Oberflächen; jede Zeile wird beim Anlegen der Featur
 **Stack-Entscheidung:** Das Frontend bleibt React mit Next.js (Server Components, Streaming). Ein Wechsel auf Vue oder eine getrennte SPA brächte keinen Performance-Gewinn, aber Mehraufwand. Hinzu kommen nur bei Bedarf kleine Bibliotheken (z. B. Komponentenbasis, Datepicker), jeweils mit Begründung im PR.
 
 ## Bewusst nicht enthalten
-Amtsschnittstellen (EPO, DPMA), Rechnungsstellung, automatische Gebührenberechnung je Land, Mehrmandantenfähigkeit, E-Mail-Versand von Erinnerungen, Import aus Fremdsystemen, Mehrsprachigkeit der Oberfläche (nur Deutsch).
+Amtsschnittstellen (EPO, DPMA), Rechnungsstellung, automatische Gebührenberechnung je Land, Mehrmandantenfähigkeit, E-Mail-Versand von Erinnerungen, Cloud-KI (die KI läuft ausschließlich lokal), Import aus Fremdsystemen, Mehrsprachigkeit der Oberfläche (nur Deutsch).
 
 ## Qualitätsanforderungen
 Vertraulichkeit (Login, Rollen, Audit-Log), deutsche Oberfläche, Datenhaltung ohne externe Dienste. Messbar in `specs/features/quality/spec.md`.
