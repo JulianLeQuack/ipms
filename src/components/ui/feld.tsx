@@ -1,4 +1,10 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 
 type Gemeinsam = { label: string; hinweis?: string; fehler?: string };
 
@@ -19,7 +25,7 @@ function Rahmen({
         </p>
       ) : null}
       {fehler ? (
-        <p className="feld-fehler" id={`${id}-fehler`}>
+        <p className="feld-fehler" id={`${id}-fehler`} role="alert">
           {fehler}
         </p>
       ) : null}
@@ -64,6 +70,21 @@ export function Auswahl({
       <select id={id} {...beschreibung(id, { label, hinweis, fehler })} {...rest}>
         {children}
       </select>
+    </Rahmen>
+  );
+}
+
+/** Mehrzeiliges Feld mit Beschriftung und Feldfehler (REQ-130). */
+export function Textbereich({
+  label,
+  hinweis,
+  fehler,
+  ...rest
+}: Gemeinsam & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> & { name: string }) {
+  const id = useId();
+  return (
+    <Rahmen id={id} label={label} hinweis={hinweis} fehler={fehler}>
+      <textarea id={id} {...beschreibung(id, { label, hinweis, fehler })} {...rest} />
     </Rahmen>
   );
 }

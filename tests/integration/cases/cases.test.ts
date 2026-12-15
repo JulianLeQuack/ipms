@@ -106,6 +106,9 @@ describe("Akten anlegen", () => {
     expect(doppelt).toEqual({
       ok: false,
       fehler: "Dieses amtliche Aktenzeichen ist im gewählten Land bereits vergeben.",
+      felder: {
+        officialNumber: "Dieses amtliche Aktenzeichen ist im gewählten Land bereits vergeben.",
+      },
     });
     expect(
       (await createCase(actor, { ...GUELTIG, country: "AT", officialNumber: "10 2026" }, T0)).ok,

@@ -164,3 +164,31 @@ td {
 th {
   background: var(--farbe-hintergrund);
 }
+
+.datumsfeld {
+  display: flex;
+  gap: var(--abstand-2);
+  align-items: center;
+  position: relative;
+}
+.datumsfeld-kalender {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  padding: 0;
+  border: 0;
+}
+.knopf-sekundaer {
+  background: var(--farbe-flaeche);
+  color: var(--farbe-primaer);
+}
+textarea {
+  display: block;
+}
+fieldset {
+  border: 1px solid var(--farbe-rand);
+  border-radius: var(--radius);
+  margin: 0 0 var(--abstand-3);
+}

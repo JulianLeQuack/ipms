@@ -1,6 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
+import { Auswahl, Feld, Textbereich } from "@/components/ui/feld";
+import { useFehlerFokus } from "@/components/ui/fokus";
+import { Meldung } from "@/components/ui/meldung";
+import type { PartyFieldErrors } from "@/lib/parties/validation";
 import {
   beteiligtenAendern,
   beteiligtenAnlegen,
@@ -18,55 +22,80 @@ type Werte = {
   email?: string | null;
 };
 
-function Felder({ laender, werte }: { laender: Option[]; werte: Werte }) {
+function Felder({
+  laender,
+  werte,
+  felder,
+}: {
+  laender: Option[];
+  werte: Werte;
+  felder: PartyFieldErrors;
+}) {
   return (
     <>
-      <p>
-        <label>
-          Name
-          <br />
-          <input name="name" type="text" defaultValue={werte.name ?? ""} maxLength={200} />
-        </label>
-      </p>
-      <p>
-        <label>
-          Art
-          <br />
-          <select name="art" defaultValue={werte.kind ?? "organisation"}>
-            <option value="person">Person</option>
-            <option value="organisation">Organisation</option>
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          Anschrift
-          <br />
-          <textarea name="anschrift" defaultValue={werte.address ?? ""} maxLength={500} rows={3} />
-        </label>
-      </p>
-      <p>
-        <label>
-          Land
-          <br />
-          <select name="land" defaultValue={werte.country ?? "DE"}>
-            {laender.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          E-Mail-Adresse (optional)
-          <br />
-          <input name="email" type="text" inputMode="email" defaultValue={werte.email ?? ""} />
-        </label>
-      </p>
+      <Feld
+        label="Name"
+        name="name"
+        type="text"
+        defaultValue={werte.name ?? ""}
+        maxLength={200}
+        fehler={felder.name}
+      />
+      <Auswahl
+        label="Art"
+        name="art"
+        key={`art-${werte.kind}`} // React übernimmt ein geändertes defaultValue von select nicht
+        defaultValue={werte.kind ?? "organisation"}
+        fehler={felder.kind}
+      >
+        <option value="person">Person</option>
+        <option value="organisation">Organisation</option>
+      </Auswahl>
+      <Textbereich
+        label="Anschrift"
+        name="anschrift"
+        defaultValue={werte.address ?? ""}
+        maxLength={500}
+        rows={3}
+        fehler={felder.address}
+      />
+      <Auswahl
+        label="Land"
+        name="land"
+        key={`land-${werte.country}`}
+        defaultValue={werte.country ?? "DE"}
+        fehler={felder.country}
+      >
+        {laender.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.name}
+          </option>
+        ))}
+      </Auswahl>
+      <Feld
+        label="E-Mail-Adresse (optional)"
+        name="email"
+        type="text"
+        inputMode="email"
+        defaultValue={werte.email ?? ""}
+        fehler={felder.email}
+      />
     </>
   );
+}
+
+/** Nach einem Fehler gelten die zurückgegebenen Eingaben, sonst die Vorgaben. */
+function aktuelleWerte(vorgabe: Werte, state: BeteiligteZustand): Werte {
+  const w = state.werte;
+  if (!w) return vorgabe;
+  return {
+    ...vorgabe,
+    name: w.name,
+    kind: w.kind,
+    address: w.address,
+    country: w.country,
+    email: w.email,
+  };
 }
 
 export function AnlegenFormular({ laender }: { laender: Option[] }) {
@@ -74,10 +103,11 @@ export function AnlegenFormular({ laender }: { laender: Option[] }) {
     beteiligtenAnlegen,
     {},
   );
+  const ref = useFehlerFokus(state);
   return (
-    <form action={formAction}>
-      <Felder laender={laender} werte={{}} />
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+    <form action={formAction} ref={ref} noValidate>
+      <Felder laender={laender} werte={aktuelleWerte({}, state)} felder={state.felder ?? {}} />
+      {state.fehler && !state.felder ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Beteiligten anlegen
       </button>
@@ -90,12 +120,13 @@ export function AendernFormular({ laender, werte }: { laender: Option[]; werte: 
     beteiligtenAendern,
     {},
   );
+  const ref = useFehlerFokus(state);
   return (
-    <form action={formAction}>
+    <form action={formAction} ref={ref} noValidate>
       <input type="hidden" name="beteiligterId" value={werte.id} />
-      <Felder laender={laender} werte={werte} />
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
-      {state.gespeichert ? <p role="status">Gespeichert.</p> : null}
+      <Felder laender={laender} werte={aktuelleWerte(werte, state)} felder={state.felder ?? {}} />
+      {state.fehler && !state.felder ? <Meldung>{state.fehler}</Meldung> : null}
+      {state.gespeichert ? <Meldung art="erfolg">Gespeichert.</Meldung> : null}
       <button type="submit" disabled={pending}>
         Änderungen speichern
       </button>
@@ -114,7 +145,7 @@ export function LoeschenFormular({ beteiligterId }: { beteiligterId: number }) {
       <button type="submit" disabled={pending}>
         Beteiligten löschen
       </button>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );
 }

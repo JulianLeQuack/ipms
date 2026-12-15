@@ -68,35 +68,53 @@ export function formatDate(iso: string | null): string {
   return `${d}.${m}.${y}`;
 }
 
-/** Prüft und bereinigt die Formularwerte (REQ-030). Liefert den ersten Fehler. */
+export type CaseFieldErrors = Partial<Record<keyof CaseInput, string>>;
+
+/**
+ * Prüft und bereinigt die Formularwerte (REQ-030). Meldet jeden Fehler beim Feld (REQ-132);
+ * `fehler` ist der erste davon.
+ */
 export function parseCaseInput(
   input: Record<string, unknown>,
-): { ok: true; value: CaseInput } | { ok: false; fehler: string } {
-  if (!isCaseType(input.type)) return { ok: false, fehler: M.typUngueltig };
+): { ok: true; value: CaseInput } | { ok: false; fehler: string; felder: CaseFieldErrors } {
+  const felder: CaseFieldErrors = {};
+  const type = isCaseType(input.type) ? input.type : null;
+  if (type === null) felder.type = M.typUngueltig;
   const title = typeof input.title === "string" ? input.title.trim() : "";
-  if (title === "") return { ok: false, fehler: M.titelLeer };
-  if ([...title].length > TITEL_MAX) return { ok: false, fehler: M.titelZuLang };
-  if (!isCountryCode(input.country)) return { ok: false, fehler: M.landUngueltig };
+  if (title === "") felder.title = M.titelLeer;
+  else if ([...title].length > TITEL_MAX) felder.title = M.titelZuLang;
+  const country = isCountryCode(input.country) ? input.country : null;
+  if (country === null) felder.country = M.landUngueltig;
   const officialNumber = optionalText(input.officialNumber);
   if (officialNumber !== null && [...officialNumber].length > AKTENZEICHEN_MAX) {
-    return { ok: false, fehler: M.aktenzeichenZuLang };
+    felder.officialNumber = M.aktenzeichenZuLang;
   }
   const filing = optionalDate(input.filingDate);
-  if (!filing.ok) return { ok: false, fehler: M.anmeldedatumUngueltig };
+  if (!filing.ok) felder.filingDate = M.anmeldedatumUngueltig;
   const publication = optionalDate(input.publicationDate);
-  if (!publication.ok) return { ok: false, fehler: M.veroeffentlichungUngueltig };
+  if (!publication.ok) felder.publicationDate = M.veroeffentlichungUngueltig;
   const grant = optionalDate(input.grantDate);
-  if (!grant.ok) return { ok: false, fehler: M.erteilungUngueltig };
+  if (!grant.ok) felder.grantDate = M.erteilungUngueltig;
   // ISO-Datumstexte sind lexikografisch vergleichbar.
-  if (filing.value && publication.value && publication.value < filing.value) {
-    return { ok: false, fehler: M.veroeffentlichungVorAnmeldung };
+  if (filing.ok && publication.ok && filing.value && publication.value) {
+    if (publication.value < filing.value) felder.publicationDate = M.veroeffentlichungVorAnmeldung;
+  }
+  if (
+    type === null ||
+    country === null ||
+    !filing.ok ||
+    !publication.ok ||
+    !grant.ok ||
+    Object.keys(felder).length > 0
+  ) {
+    return { ok: false, fehler: Object.values(felder)[0] ?? "", felder };
   }
   return {
     ok: true,
     value: {
-      type: input.type,
+      type,
       title,
-      country: input.country,
+      country,
       officialNumber,
       filingDate: filing.value,
       publicationDate: publication.value,

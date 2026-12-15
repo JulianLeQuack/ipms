@@ -1,124 +1,77 @@
 "use client";
 
 import { useActionState } from "react";
+import { Datumsfeld } from "@/components/ui/datumsfeld";
+import { Auswahl, Feld } from "@/components/ui/feld";
+import { useFehlerFokus } from "@/components/ui/fokus";
+import { Meldung } from "@/components/ui/meldung";
 import { fristAnlegen, fristErledigen, type FristZustand } from "./fristen-actions";
 
 type Titel = Record<string, string>;
 
-function Fehler({ id, text }: { id: string; text: string | undefined }) {
-  return text ? (
-    <span id={id} role="alert" style={{ display: "block" }}>
-      {text}
-    </span>
-  ) : null;
-}
-
 export function FristFormular({ akteId, arten }: { akteId: number; arten: Titel }) {
   const [state, formAction, pending] = useActionState<FristZustand, FormData>(fristAnlegen, {});
+  const ref = useFehlerFokus(state);
   const werte = state.werte ?? {};
   const felder = state.felder ?? {};
-  const beschreibe = (feld: keyof typeof felder) => (felder[feld] ? `fehler-${feld}` : undefined);
   return (
-    <form action={formAction} noValidate>
+    <form action={formAction} ref={ref} noValidate>
       <input type="hidden" name="akteId" value={akteId} />
-      <p>
-        <label>
-          Art
-          <br />
-          <select
-            name="art"
-            key={werte.kind ?? "response"} // React übernimmt ein geändertes defaultValue von select nicht
-            defaultValue={werte.kind ?? "response"}
-            aria-invalid={Boolean(felder.kind)}
-            aria-describedby={beschreibe("kind")}
-          >
-            {Object.entries(arten).map(([code, titel]) => (
-              <option key={code} value={code}>
-                {titel}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Fehler id="fehler-kind" text={felder.kind} />
-      </p>
-      <p>
-        <label>
-          Fälligkeit
-          <br />
-          <input
-            name="faelligkeit"
-            type="date"
-            defaultValue={werte.dueDate ?? ""}
-            aria-invalid={Boolean(felder.dueDate)}
-            aria-describedby={beschreibe("dueDate")}
-          />
-        </label>
-        <Fehler id="fehler-dueDate" text={felder.dueDate} />
-      </p>
-      <p>
-        <label>
-          Beschreibung (optional)
-          <br />
-          <input
-            name="beschreibung"
-            type="text"
-            defaultValue={werte.description ?? ""}
-            aria-invalid={Boolean(felder.description)}
-            aria-describedby={beschreibe("description")}
-          />
-        </label>
-        <Fehler id="fehler-description" text={felder.description} />
-      </p>
+      <Auswahl
+        label="Art"
+        name="art"
+        key={werte.kind ?? "response"} // React übernimmt ein geändertes defaultValue von select nicht
+        defaultValue={werte.kind ?? "response"}
+        fehler={felder.kind}
+      >
+        {Object.entries(arten).map(([code, titel]) => (
+          <option key={code} value={code}>
+            {titel}
+          </option>
+        ))}
+      </Auswahl>
+      <Datumsfeld
+        label="Fälligkeit"
+        name="faelligkeit"
+        defaultValue={werte.dueDate ?? ""}
+        fehler={felder.dueDate}
+      />
+      <Feld
+        label="Beschreibung (optional)"
+        name="beschreibung"
+        type="text"
+        defaultValue={werte.description ?? ""}
+        fehler={felder.description}
+      />
       <fieldset>
         <legend>Nur für die Art Jahresgebühr</legend>
-        <p>
-          <label>
-            Gebührenjahr
-            <br />
-            <input
-              name="gebuehrenjahr"
-              type="text"
-              inputMode="numeric"
-              defaultValue={werte.feeYear ?? ""}
-              aria-invalid={Boolean(felder.feeYear)}
-              aria-describedby={beschreibe("feeYear")}
-            />
-          </label>
-          <Fehler id="fehler-feeYear" text={felder.feeYear} />
-        </p>
-        <p>
-          <label>
-            Betrag
-            <br />
-            <input
-              name="betrag"
-              type="text"
-              inputMode="decimal"
-              defaultValue={werte.amount ?? ""}
-              aria-invalid={Boolean(felder.amount)}
-              aria-describedby={beschreibe("amount")}
-            />
-          </label>
-          <Fehler id="fehler-amount" text={felder.amount} />
-        </p>
-        <p>
-          <label>
-            Währung
-            <br />
-            <input
-              name="waehrung"
-              type="text"
-              maxLength={3}
-              defaultValue={werte.currency ?? "EUR"}
-              aria-invalid={Boolean(felder.currency)}
-              aria-describedby={beschreibe("currency")}
-            />
-          </label>
-          <Fehler id="fehler-currency" text={felder.currency} />
-        </p>
+        <Feld
+          label="Gebührenjahr"
+          name="gebuehrenjahr"
+          type="text"
+          inputMode="numeric"
+          defaultValue={werte.feeYear ?? ""}
+          fehler={felder.feeYear}
+        />
+        <Feld
+          label="Betrag"
+          name="betrag"
+          type="text"
+          inputMode="decimal"
+          defaultValue={werte.amount ?? ""}
+          fehler={felder.amount}
+        />
+        <Feld
+          label="Währung"
+          name="waehrung"
+          type="text"
+          maxLength={3}
+          defaultValue={werte.currency ?? "EUR"}
+          fehler={felder.currency}
+        />
       </fieldset>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
-      {state.gespeichert ? <p role="status">Frist gespeichert.</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
+      {state.gespeichert ? <Meldung art="erfolg">Frist gespeichert.</Meldung> : null}
       <button type="submit" disabled={pending}>
         Frist anlegen
       </button>
@@ -135,7 +88,7 @@ export function ErledigenFormular({ akteId, fristId }: { akteId: number; fristId
       <button type="submit" disabled={pending}>
         Als erledigt markieren
       </button>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );
 }

@@ -1,6 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
+import { Datumsfeld } from "@/components/ui/datumsfeld";
+import { Auswahl, Feld } from "@/components/ui/feld";
+import { useFehlerFokus } from "@/components/ui/fokus";
+import { Meldung } from "@/components/ui/meldung";
+import type { CaseFieldErrors } from "@/lib/cases/validation";
 import {
   akteAendern,
   akteAnlegen,
@@ -27,89 +32,111 @@ type Werte = {
 };
 type Titel = Record<string, string>;
 
-function Felder({ laender, typen, werte }: { laender: Option[]; typen: Titel; werte: Werte }) {
+function Felder({
+  laender,
+  typen,
+  werte,
+  felder,
+}: {
+  laender: Option[];
+  typen: Titel;
+  werte: Werte;
+  felder: CaseFieldErrors;
+}) {
   return (
     <>
-      <p>
-        <label>
-          Typ
-          <br />
-          <select name="typ" defaultValue={werte.type ?? "patent"}>
-            {Object.entries(typen).map(([code, titel]) => (
-              <option key={code} value={code}>
-                {titel}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          Titel
-          <br />
-          <input name="titel" type="text" defaultValue={werte.title ?? ""} maxLength={300} />
-        </label>
-      </p>
-      <p>
-        <label>
-          Land
-          <br />
-          <select name="land" defaultValue={werte.country ?? "DE"}>
-            {laender.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          Amtliches Aktenzeichen (optional)
-          <br />
-          <input
-            name="aktenzeichen"
-            type="text"
-            defaultValue={werte.officialNumber ?? ""}
-            maxLength={100}
-          />
-        </label>
-      </p>
-      <p>
-        <label>
-          Anmeldedatum (TT.MM.JJJJ, optional)
-          <br />
-          <input name="anmeldedatum" type="text" defaultValue={werte.filingDate ?? ""} />
-        </label>
-      </p>
-      <p>
-        <label>
-          Veröffentlichungsdatum (TT.MM.JJJJ, optional)
-          <br />
-          <input
-            name="veroeffentlichungsdatum"
-            type="text"
-            defaultValue={werte.publicationDate ?? ""}
-          />
-        </label>
-      </p>
-      <p>
-        <label>
-          Erteilungsdatum (TT.MM.JJJJ, optional)
-          <br />
-          <input name="erteilungsdatum" type="text" defaultValue={werte.grantDate ?? ""} />
-        </label>
-      </p>
+      <Auswahl
+        label="Typ"
+        name="typ"
+        key={`typ-${werte.type}`} // React übernimmt ein geändertes defaultValue von select nicht
+        defaultValue={werte.type ?? "patent"}
+        fehler={felder.type}
+      >
+        {Object.entries(typen).map(([code, titel]) => (
+          <option key={code} value={code}>
+            {titel}
+          </option>
+        ))}
+      </Auswahl>
+      <Feld
+        label="Titel"
+        name="titel"
+        type="text"
+        defaultValue={werte.title ?? ""}
+        maxLength={300}
+        fehler={felder.title}
+      />
+      <Auswahl
+        label="Land"
+        name="land"
+        key={`land-${werte.country}`}
+        defaultValue={werte.country ?? "DE"}
+        fehler={felder.country}
+      >
+        {laender.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.name}
+          </option>
+        ))}
+      </Auswahl>
+      <Feld
+        label="Amtliches Aktenzeichen (optional)"
+        name="aktenzeichen"
+        type="text"
+        defaultValue={werte.officialNumber ?? ""}
+        maxLength={100}
+        fehler={felder.officialNumber}
+      />
+      <Datumsfeld
+        label="Anmeldedatum (optional)"
+        name="anmeldedatum"
+        defaultValue={werte.filingDate ?? ""}
+        fehler={felder.filingDate}
+      />
+      <Datumsfeld
+        label="Veröffentlichungsdatum (optional)"
+        name="veroeffentlichungsdatum"
+        defaultValue={werte.publicationDate ?? ""}
+        fehler={felder.publicationDate}
+      />
+      <Datumsfeld
+        label="Erteilungsdatum (optional)"
+        name="erteilungsdatum"
+        defaultValue={werte.grantDate ?? ""}
+        fehler={felder.grantDate}
+      />
     </>
   );
 }
 
+/** Nach einem Fehler gelten die zurückgegebenen Eingaben, sonst die Vorgaben der Akte. */
+function aktuelleWerte(vorgabe: Werte, state: AktenZustand): Werte {
+  const w = state.werte;
+  if (!w) return vorgabe;
+  return {
+    ...vorgabe,
+    type: w.type,
+    title: w.title,
+    country: w.country,
+    officialNumber: w.officialNumber,
+    filingDate: w.filingDate,
+    publicationDate: w.publicationDate,
+    grantDate: w.grantDate,
+  };
+}
+
 export function AnlegenFormular({ laender, typen }: { laender: Option[]; typen: Titel }) {
   const [state, formAction, pending] = useActionState<AktenZustand, FormData>(akteAnlegen, {});
+  const ref = useFehlerFokus(state);
   return (
-    <form action={formAction}>
-      <Felder laender={laender} typen={typen} werte={{}} />
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+    <form action={formAction} ref={ref} noValidate>
+      <Felder
+        laender={laender}
+        typen={typen}
+        werte={aktuelleWerte({}, state)}
+        felder={state.felder ?? {}}
+      />
+      {state.fehler && !state.felder ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Akte anlegen
       </button>
@@ -127,12 +154,18 @@ export function AendernFormular({
   werte: Werte;
 }) {
   const [state, formAction, pending] = useActionState<AktenZustand, FormData>(akteAendern, {});
+  const ref = useFehlerFokus(state);
   return (
-    <form action={formAction}>
+    <form action={formAction} ref={ref} noValidate>
       <input type="hidden" name="akteId" value={werte.id} />
-      <Felder laender={laender} typen={typen} werte={werte} />
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
-      {state.gespeichert ? <p role="status">Gespeichert.</p> : null}
+      <Felder
+        laender={laender}
+        typen={typen}
+        werte={aktuelleWerte(werte, state)}
+        felder={state.felder ?? {}}
+      />
+      {state.fehler && !state.felder ? <Meldung>{state.fehler}</Meldung> : null}
+      {state.gespeichert ? <Meldung art="erfolg">Gespeichert.</Meldung> : null}
       <button type="submit" disabled={pending}>
         Änderungen speichern
       </button>
@@ -166,15 +199,9 @@ export function StatusFormular({
           </select>
         </label>
       </p>
-      <p>
-        <label>
-          Datum des Statuswechsels (TT.MM.JJJJ, leer = heute)
-          <br />
-          <input name="statusdatum" type="text" />
-        </label>
-      </p>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
-      {state.gespeichert ? <p role="status">Status gespeichert.</p> : null}
+      <Datumsfeld label="Datum des Statuswechsels (leer = heute)" name="statusdatum" />
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
+      {state.gespeichert ? <Meldung art="erfolg">Status gespeichert.</Meldung> : null}
       <button type="submit" disabled={pending}>
         Status ändern
       </button>
@@ -224,7 +251,7 @@ export function BeteiligterHinzufuegenFormular({
           </select>
         </label>
       </p>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Beteiligten hinzufügen
       </button>
@@ -250,7 +277,7 @@ export function EntfernenFormular({
       <button type="submit" disabled={pending}>
         Entfernen
       </button>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );
 }
@@ -272,7 +299,7 @@ export function FamilieFormular({ akteId, inFamilie }: { akteId: number; inFamil
             <input name="nummer" type="text" placeholder="2026-0001" />
           </label>
         </p>
-        {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+        {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
         <button type="submit" disabled={pending}>
           Zur Familie hinzufügen
         </button>
@@ -280,7 +307,7 @@ export function FamilieFormular({ akteId, inFamilie }: { akteId: number; inFamil
       {inFamilie ? (
         <form action={rAction}>
           <input type="hidden" name="akteId" value={akteId} />
-          {rState.fehler ? <p role="alert">{rState.fehler}</p> : null}
+          {rState.fehler ? <Meldung>{rState.fehler}</Meldung> : null}
           <button type="submit" disabled={rPending}>
             Diese Akte aus der Familie entfernen
           </button>

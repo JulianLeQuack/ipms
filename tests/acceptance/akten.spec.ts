@@ -89,6 +89,32 @@ test.describe("Akten", () => {
     await expect(page.getByRole("link", { name: /^\d{4}-\d{4}$/ })).toHaveCount(vorher);
   });
 
+  test("REQ-132: [1, 2, 3] REQ-131: [2] Fehler stehen am Feld, Eingaben bleiben, Fokus auf dem ersten Fehlerfeld", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+    await page.goto("/akten");
+    await page.waitForLoadState("networkidle");
+    const form = anlegenForm(page);
+
+    await field(form, "aktenzeichen").fill("EP 123");
+    await field(form, "anmeldedatum").fill("31.02.2026");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+
+    const titel = field(form, "titel");
+    await expect(titel).toHaveAttribute("aria-invalid", "true");
+    await expect(titel).toBeFocused();
+    await expect(
+      form.getByRole("alert").filter({ hasText: "Bitte einen Titel angeben." }),
+    ).toBeVisible();
+    await expect(field(form, "anmeldedatum")).toHaveAttribute("aria-invalid", "true");
+    await expect(field(form, "aktenzeichen")).toHaveValue("EP 123");
+    await expect(field(form, "anmeldedatum")).toHaveValue("31.02.2026");
+    const beschreibung = await titel.getAttribute("aria-describedby");
+    await expect(page.locator(`#${beschreibung}`)).toHaveText("Bitte einen Titel angeben.");
+  });
+
   test("REQ-032: [1, 3] REQ-023: [1, 2] Anmelder verknüpfen, anmelden; verknüpfter Beteiligter ist geschützt und zeigt seine Akten", async ({
     page,
   }) => {

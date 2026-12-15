@@ -20,6 +20,7 @@ import {
   isCaseStatus,
   parseCaseFilter,
   parseCaseInput,
+  type CaseFieldErrors,
   type CaseFilter,
   type CaseInput,
   type CaseStatus,
@@ -31,7 +32,8 @@ export type Case = CaseInput & {
   status: CaseStatus;
   statusDate: string;
 };
-export type CaseResult = { ok: true; id: number } | { ok: false; fehler: string };
+export type CaseResult =
+  { ok: true; id: number } | { ok: false; fehler: string; felder?: CaseFieldErrors };
 
 const MAX_ID = 2_147_483_647; // integer-Spalte
 const DATE = (col: string) => `to_char(${col}, 'YYYY-MM-DD')`;
@@ -85,7 +87,11 @@ function speicherFehler(error: unknown): CaseResult {
   }
   const e = error as { code?: unknown; constraint?: unknown } | null;
   if (e?.code === "23505" && e.constraint === "cases_official_number_uq") {
-    return { ok: false, fehler: M.aktenzeichenVergeben };
+    return {
+      ok: false,
+      fehler: M.aktenzeichenVergeben,
+      felder: { officialNumber: M.aktenzeichenVergeben },
+    };
   }
   throw error;
 }

@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { Auswahl, Feld } from "@/components/ui/feld";
+import { useFehlerFokus } from "@/components/ui/fokus";
+import { Meldung } from "@/components/ui/meldung";
 import { ROLLEN_ALLE, ROLLEN_TITEL } from "@/lib/auth/roles";
 import { benutzerAnlegen, deaktivieren, rolleAendern, type VerwaltungZustand } from "./actions";
 
@@ -11,36 +14,36 @@ export function AnlegenFormular() {
     benutzerAnlegen,
     {},
   );
+  const ref = useFehlerFokus(state);
   return (
-    <form action={formAction}>
-      <p>
-        <label>
-          E-Mail-Adresse
-          <br />
-          <input name="email" type="text" inputMode="email" autoComplete="off" />
-        </label>
-      </p>
-      <p>
-        <label>
-          Rolle
-          <br />
-          <select name="rolle" defaultValue="lesen">
-            {ROLLEN.map((r) => (
-              <option key={r.wert} value={r.wert}>
-                {r.titel}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          Startpasswort (mindestens 12 Zeichen)
-          <br />
-          <input name="startpasswort" type="password" autoComplete="new-password" />
-        </label>
-      </p>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+    <form action={formAction} ref={ref}>
+      <Feld
+        label="E-Mail-Adresse"
+        name="email"
+        type="text"
+        inputMode="email"
+        autoComplete="off"
+        defaultValue={state.werte?.email ?? ""}
+      />
+      <Auswahl
+        label="Rolle"
+        name="rolle"
+        key={state.werte?.rolle ?? "lesen"} // React übernimmt ein geändertes defaultValue von select nicht
+        defaultValue={state.werte?.rolle ?? "lesen"}
+      >
+        {ROLLEN.map((r) => (
+          <option key={r.wert} value={r.wert}>
+            {r.titel}
+          </option>
+        ))}
+      </Auswahl>
+      <Feld
+        label="Startpasswort (mindestens 12 Zeichen)"
+        name="startpasswort"
+        type="password"
+        autoComplete="new-password"
+      />
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Benutzer anlegen
       </button>
@@ -66,7 +69,7 @@ export function RolleFormular({ benutzerId, rolle }: { benutzerId: number; rolle
       <button type="submit" disabled={pending}>
         Rolle ändern
       </button>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );
 }
@@ -82,7 +85,7 @@ export function DeaktivierenFormular({ benutzerId }: { benutzerId: number }) {
       <button type="submit" disabled={pending}>
         Deaktivieren
       </button>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );
 }

@@ -17,12 +17,14 @@ test.describe("Fristen und Jahresgebühren", () => {
     await page.waitForLoadState("networkidle");
 
     const form = page.locator("form:has(button:text('Frist anlegen'))");
-    await expect(field(form, "faelligkeit")).toHaveAttribute("type", "date");
+    await expect(field(form, "faelligkeit")).toHaveAttribute("placeholder", "TT.MM.JJJJ");
 
     // Fehler stehen beim Feld, die übrigen Eingaben bleiben erhalten
     await field(form, "beschreibung").fill("Erwiderung auf Bescheid");
     await afterAction(page, () => form.locator('button[type="submit"]').click());
-    await expect(form.locator("#fehler-dueDate")).toHaveText("Bitte ein Fälligkeitsdatum angeben.");
+    await expect(form.locator('.feld:has([name="faelligkeit"]) .feld-fehler')).toHaveText(
+      "Bitte ein Fälligkeitsdatum angeben.",
+    );
     await expect(field(form, "beschreibung")).toHaveValue("Erwiderung auf Bescheid");
 
     await field(form, "faelligkeit").fill("2026-05-04");
@@ -36,9 +38,11 @@ test.describe("Fristen und Jahresgebühren", () => {
     await field(form, "gebuehrenjahr").fill("3");
     await field(form, "betrag").fill("-5");
     await afterAction(page, () => form.locator('button[type="submit"]').click());
-    await expect(form.locator("#fehler-amount")).toHaveText("Der Betrag darf nicht negativ sein.");
+    await expect(form.locator('.feld:has([name="betrag"]) .feld-fehler')).toHaveText(
+      "Der Betrag darf nicht negativ sein.",
+    );
     await expect(field(form, "gebuehrenjahr")).toHaveValue("3");
-    await expect(field(form, "faelligkeit")).toHaveValue("2026-06-30");
+    await expect(field(form, "faelligkeit")).toHaveValue("30.06.2026");
 
     await field(form, "betrag").fill("120,50");
     await afterAction(page, () => form.locator('button[type="submit"]').click());
@@ -49,7 +53,7 @@ test.describe("Fristen und Jahresgebühren", () => {
     await field(form, "gebuehrenjahr").fill("3");
     await field(form, "betrag").fill("130");
     await afterAction(page, () => form.locator('button[type="submit"]').click());
-    await expect(form.locator("#fehler-feeYear")).toHaveText(
+    await expect(form.locator('.feld:has([name="gebuehrenjahr"]) .feld-fehler')).toHaveText(
       "Für diese Akte ist dieses Gebührenjahr bereits erfasst.",
     );
 

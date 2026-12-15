@@ -3,10 +3,23 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ROLLEN_BEARBEITEN } from "@/lib/auth/roles";
+import type { PartyFieldErrors } from "@/lib/parties/validation";
 import { createParty, deleteParty, updateParty } from "@/lib/parties/parties";
 import { requireRole } from "../../_auth/require-role";
 
-export type BeteiligteZustand = { fehler?: string; gespeichert?: boolean };
+/** `werte` führt die Eingaben zurück ins Formular, `felder` nennt den Fehler je Feld (REQ-132). */
+export type BeteiligteZustand = {
+  fehler?: string;
+  felder?: PartyFieldErrors;
+  werte?: Record<string, string>;
+  gespeichert?: boolean;
+};
+
+function werteVon(eingabe: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(eingabe).map(([k, v]) => [k, typeof v === "string" ? v : ""]),
+  );
+}
 
 function text(value: FormDataEntryValue | null): unknown {
   return typeof value === "string" ? value : undefined;
@@ -32,8 +45,9 @@ export async function beteiligtenAnlegen(
   formData: FormData,
 ): Promise<BeteiligteZustand> {
   const actor = await requireRole(ROLLEN_BEARBEITEN);
-  const result = await createParty(actor, fields(formData));
-  if (!result.ok) return { fehler: result.fehler };
+  const eingabe = fields(formData);
+  const result = await createParty(actor, eingabe);
+  if (!result.ok) return { fehler: result.fehler, felder: result.felder, werte: werteVon(eingabe) };
   revalidatePath("/beteiligte");
   redirect(`/beteiligte/${result.id}`);
 }
@@ -43,8 +57,9 @@ export async function beteiligtenAendern(
   formData: FormData,
 ): Promise<BeteiligteZustand> {
   const actor = await requireRole(ROLLEN_BEARBEITEN);
-  const result = await updateParty(actor, parseId(formData.get("beteiligterId")), fields(formData));
-  if (!result.ok) return { fehler: result.fehler };
+  const eingabe = fields(formData);
+  const result = await updateParty(actor, parseId(formData.get("beteiligterId")), eingabe);
+  if (!result.ok) return { fehler: result.fehler, felder: result.felder, werte: werteVon(eingabe) };
   revalidatePath("/beteiligte");
   revalidatePath(`/beteiligte/${result.id}`);
   return { gespeichert: true };

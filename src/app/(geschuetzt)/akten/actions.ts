@@ -5,10 +5,23 @@ import { redirect } from "next/navigation";
 import { ROLLEN_BEARBEITEN } from "@/lib/auth/roles";
 import { addCaseParty, removeCaseParty } from "@/lib/cases/case-parties";
 import { addToFamily, removeFromFamily } from "@/lib/cases/families";
+import type { CaseFieldErrors } from "@/lib/cases/validation";
 import { changeCaseStatus, createCase, updateCase } from "@/lib/cases/cases";
 import { requireRole } from "../../_auth/require-role";
 
-export type AktenZustand = { fehler?: string; gespeichert?: boolean };
+/** `werte` führt die Eingaben zurück ins Formular, `felder` nennt den Fehler je Feld (REQ-132). */
+export type AktenZustand = {
+  fehler?: string;
+  felder?: CaseFieldErrors;
+  werte?: Record<string, string>;
+  gespeichert?: boolean;
+};
+
+function werteVon(eingabe: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(eingabe).map(([k, v]) => [k, typeof v === "string" ? v : ""]),
+  );
+}
 
 function text(value: FormDataEntryValue | null): unknown {
   return typeof value === "string" ? value : undefined;
@@ -33,16 +46,18 @@ function fields(formData: FormData) {
 
 export async function akteAnlegen(_prev: AktenZustand, formData: FormData): Promise<AktenZustand> {
   const actor = await requireRole(ROLLEN_BEARBEITEN);
-  const result = await createCase(actor, fields(formData));
-  if (!result.ok) return { fehler: result.fehler };
+  const eingabe = fields(formData);
+  const result = await createCase(actor, eingabe);
+  if (!result.ok) return { fehler: result.fehler, felder: result.felder, werte: werteVon(eingabe) };
   revalidatePath("/akten");
   redirect(`/akten/${result.id}`);
 }
 
 export async function akteAendern(_prev: AktenZustand, formData: FormData): Promise<AktenZustand> {
   const actor = await requireRole(ROLLEN_BEARBEITEN);
-  const result = await updateCase(actor, parseId(formData.get("akteId")), fields(formData));
-  if (!result.ok) return { fehler: result.fehler };
+  const eingabe = fields(formData);
+  const result = await updateCase(actor, parseId(formData.get("akteId")), eingabe);
+  if (!result.ok) return { fehler: result.fehler, felder: result.felder, werte: werteVon(eingabe) };
   revalidatePath("/akten");
   revalidatePath(`/akten/${result.id}`);
   return { gespeichert: true };

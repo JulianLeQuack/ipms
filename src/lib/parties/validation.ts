@@ -23,23 +23,33 @@ function optionalText(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-/** Prüft und bereinigt die Formularwerte (REQ-020). Liefert den ersten Fehler. */
+export type PartyFieldErrors = Partial<Record<keyof PartyInput, string>>;
+
+/**
+ * Prüft und bereinigt die Formularwerte (REQ-020). Meldet jeden Fehler beim Feld (REQ-132);
+ * `fehler` ist der erste davon.
+ */
 export function parsePartyInput(
   input: Record<string, unknown>,
-): { ok: true; value: PartyInput } | { ok: false; fehler: string } {
+): { ok: true; value: PartyInput } | { ok: false; fehler: string; felder: PartyFieldErrors } {
+  const felder: PartyFieldErrors = {};
   const name = typeof input.name === "string" ? input.name.trim() : "";
-  if (name === "") return { ok: false, fehler: M.nameLeer };
-  if ([...name].length > NAME_MAX) return { ok: false, fehler: M.nameZuLang };
-  const kind = input.kind;
-  if (kind !== "person" && kind !== "organisation") return { ok: false, fehler: M.artUngueltig };
-  if (!isCountryCode(input.country)) return { ok: false, fehler: M.landUngueltig };
+  if (name === "") felder.name = M.nameLeer;
+  else if ([...name].length > NAME_MAX) felder.name = M.nameZuLang;
+  const kind = input.kind === "person" || input.kind === "organisation" ? input.kind : null;
+  if (kind === null) felder.kind = M.artUngueltig;
+  const country = isCountryCode(input.country) ? input.country : null;
+  if (country === null) felder.country = M.landUngueltig;
   const address = optionalText(input.address);
   if (address !== null && [...address].length > ANSCHRIFT_MAX) {
-    return { ok: false, fehler: M.anschriftZuLang };
+    felder.address = M.anschriftZuLang;
   }
   const rawEmail = optionalText(input.email);
   if (rawEmail !== null && !isValidEmail(rawEmail)) {
-    return { ok: false, fehler: "Die E-Mail-Adresse ist ungültig." };
+    felder.email = "Die E-Mail-Adresse ist ungültig.";
+  }
+  if (kind === null || country === null || Object.keys(felder).length > 0) {
+    return { ok: false, fehler: Object.values(felder)[0] ?? "", felder };
   }
   return {
     ok: true,
@@ -47,7 +57,7 @@ export function parsePartyInput(
       name,
       kind,
       address,
-      country: input.country,
+      country,
       email: rawEmail === null ? null : normalizeEmail(rawEmail),
     },
   };
