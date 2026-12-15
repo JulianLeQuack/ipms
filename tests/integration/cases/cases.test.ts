@@ -212,7 +212,9 @@ describe("Status", () => {
   it("REQ-031: [2] eine erloschene Akte kann nicht auf angemeldet gesetzt werden", async () => {
     const { actor, id } = await create();
     await changeCaseStatus(actor, id, { status: "lapsed", statusDate: "" }, T1);
-    expect(await changeCaseStatus(actor, id, { status: "filed", statusDate: "" }, T1)).toEqual({
+    expect(
+      await changeCaseStatus(actor, id, { status: "filed", statusDate: "" }, T1),
+    ).toMatchObject({
       ok: false,
       fehler: "Eine erloschene Akte kann nicht wieder auf „angemeldet“ gesetzt werden.",
     });
@@ -231,6 +233,48 @@ describe("Status", () => {
       );
     }
     expect(await getCase(actor, id)).toMatchObject({ status: "in_preparation" });
+  });
+});
+
+describe("Status: Zukunft und Feldfehler", () => {
+  it("REQ-031: [6] ein Statusdatum in der Zukunft wird abgelehnt, heute ist erlaubt", async () => {
+    const { actor, id } = await create();
+    expect(
+      await changeCaseStatus(actor, id, { status: "granted", statusDate: "12.03.2026" }, T1),
+    ).toEqual({
+      ok: false,
+      fehler: "Das Statusdatum darf nicht in der Zukunft liegen.",
+      felder: { statusDate: "Das Statusdatum darf nicht in der Zukunft liegen." },
+    });
+    expect(await getCase(actor, id)).toMatchObject({ status: "in_preparation" });
+    const heute = await changeCaseStatus(
+      actor,
+      id,
+      { status: "granted", statusDate: "11.03.2026" },
+      T1,
+    );
+    expect(heute).toEqual({ ok: true, id });
+  });
+
+  it("REQ-031: [7] jede Ablehnung nennt das betroffene Feld", async () => {
+    const actor = await actorWith("bearbeiter");
+    const angelegt = await createCase(actor, GUELTIG, T0);
+    if (!angelegt.ok) throw new Error(angelegt.fehler);
+    const id = angelegt.id; // ohne Anmelder
+    const r1 = await changeCaseStatus(actor, id, { status: "filed", statusDate: "" }, T1);
+    expect(r1).toMatchObject({
+      ok: false,
+      felder: { status: expect.stringContaining("Anmelder") },
+    });
+    const r2 = await changeCaseStatus(actor, id, { status: "x", statusDate: "" }, T1);
+    expect(r2).toMatchObject({ ok: false, felder: { status: expect.any(String) } });
+    const r3 = await changeCaseStatus(
+      actor,
+      id,
+      { status: "granted", statusDate: "31.02.2026" },
+      T1,
+    );
+    expect(r3).toMatchObject({ ok: false, felder: { statusDate: expect.any(String) } });
   });
 });
 
