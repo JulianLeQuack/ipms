@@ -320,10 +320,12 @@ export function FamilieFormular({ akteId, inFamilie }: { akteId: number; inFamil
       {inFamilie ? (
         <form action={rAction}>
           <input type="hidden" name="akteId" value={akteId} />
+          <Bestaetigung
+            label="Diese Akte aus der Familie entfernen"
+            frage="Diese Akte aus der Familie lösen? Die übrigen Akten bleiben verbunden."
+            pending={rPending}
+          />
           {rState.fehler ? <Meldung>{rState.fehler}</Meldung> : null}
-          <button type="submit" disabled={rPending}>
-            Diese Akte aus der Familie entfernen
-          </button>
         </form>
       ) : null}
     </>

@@ -197,7 +197,7 @@ test.describe("Akten", () => {
     await expect(page).toHaveURL(parteiUrl);
   });
 
-  test("REQ-033: [1, 2, 4] Akten zur Familie zusammenfassen, doppelte Zuordnung ablehnen, entfernen", async ({
+  test("REQ-033: [1, 2, 4] REQ-137: [1] Akten zur Familie zusammenfassen, doppelte Zuordnung ablehnen, nach Rückfrage entfernen", async ({
     page,
   }) => {
     const bearbeiter = await createUser({ role: "bearbeiter" });
@@ -239,9 +239,11 @@ test.describe("Akten", () => {
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("link", { name: new RegExp(`^${nummern[2]}`) })).toBeVisible();
 
-    // Entfernen
+    // Entfernen erst nach Rückfrage (REQ-137)
+    const label = "Diese Akte aus der Familie entfernen";
+    await page.getByRole("button", { name: label }).click();
     await afterAction(page, () =>
-      page.getByRole("button", { name: "Diese Akte aus der Familie entfernen" }).click(),
+      page.getByRole("group", { name: label }).getByRole("button", { name: "Bestätigen" }).click(),
     );
     await expect(page.getByText("Die Akte gehört keiner Familie an.")).toBeVisible();
   });

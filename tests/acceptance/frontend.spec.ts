@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { gzipSync } from "node:zlib";
 import { createUser, seedCases } from "./support/db";
-import { field, loginToHome } from "./support/ui";
+import { field, loginToHome, openLoginForm, submitLogin } from "./support/ui";
 
 const KERNSEITEN = ["/", "/akten", "/fristen", "/beteiligte", "/benutzer", "/protokoll"];
 
@@ -156,5 +156,33 @@ test.describe("Frontend", () => {
       expect(werte.lcp, `${pfad}: LCP`).toBeLessThan(2500);
       expect(werte.inp, `${pfad}: INP`).toBeLessThan(200);
     }
+  });
+
+  test("REQ-132: [5] nach fehlgeschlagener Anmeldung bleibt die E-Mail-Adresse, das Passwort ist leer", async ({
+    page,
+  }) => {
+    const u = await createUser({ role: "lesen" });
+    await openLoginForm(page);
+    await submitLogin(page, u.email, "ganz-falsches-passwort-1");
+    await expect(page.getByText("Anmeldung fehlgeschlagen.", { exact: false })).toBeVisible();
+    await expect(page.getByLabel("E-Mail-Adresse")).toHaveValue(u.email);
+    await expect(page.getByLabel("Passwort")).toHaveValue("");
+  });
+
+  test("REQ-133: [5] unbekannte Seiten, Akten und Dokumente zeigen einen deutschen Hinweis im Seitenrahmen", async ({
+    page,
+  }) => {
+    await anmelden(page, "lesen");
+    for (const pfad of ["/akten/999999", "/beteiligte/999999", "/gibt-es-nicht"]) {
+      await page.goto(pfad);
+      const main = page.locator("main#inhalt");
+      await expect(main.getByRole("heading", { name: "Seite nicht gefunden" }), pfad).toBeVisible();
+      await expect(main.getByRole("link", { name: "Zur Startseite" }), pfad).toBeVisible();
+      await expect(page.getByText("could not be found"), pfad).toHaveCount(0);
+    }
+    await page.goto("/akten/999999");
+    await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
+    await page.goto("/dokumente/999999");
+    await expect(page.locator("main#inhalt").getByText("Dokument nicht gefunden.")).toBeVisible();
   });
 });
