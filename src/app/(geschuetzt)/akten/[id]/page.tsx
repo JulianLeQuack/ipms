@@ -10,7 +10,7 @@ import { ART_TITEL } from "@/lib/deadlines/validation";
 import { listFamily } from "@/lib/cases/families";
 import { getCase } from "@/lib/cases/cases";
 import { ROLLE_TITEL, STATUS_TITEL, TYP_TITEL, formatDate } from "@/lib/cases/validation";
-import { countryName, countryOptions } from "@/lib/parties/countries";
+import { officeName, officeOptions } from "@/lib/cases/offices";
 import { searchParties } from "@/lib/parties/parties";
 import { Badge, Karte, Seitenkopf } from "@/components/ui/seite";
 import { AktenStatus } from "@/components/ui/status";
@@ -286,7 +286,7 @@ export default async function AktePage({
     case "daten":
       inhalt = (
         <Karte titel="Daten bearbeiten" id="daten">
-          <AendernFormular laender={countryOptions()} typen={TYP_TITEL} werte={werte} />
+          <AendernFormular laender={officeOptions()} typen={TYP_TITEL} werte={werte} />
         </Karte>
       );
       break;
@@ -297,8 +297,8 @@ export default async function AktePage({
             <dl className="daten">
               <dt>Typ</dt>
               <dd>{TYP_TITEL[akte.type]}</dd>
-              <dt>Land</dt>
-              <dd>{countryName(akte.country)}</dd>
+              <dt>Land/Amt</dt>
+              <dd>{officeName(akte.country)}</dd>
               <dt>Amtliches Aktenzeichen</dt>
               <dd>{akte.officialNumber ?? "–"}</dd>
               <dt>Anmeldedatum</dt>
@@ -352,7 +352,7 @@ export default async function AktePage({
         untertitel={
           <span>
             <AktenStatus status={akte.status} /> seit {formatDate(akte.statusDate)} ·{" "}
-            {TYP_TITEL[akte.type]} · {countryName(akte.country)}
+            {TYP_TITEL[akte.type]} · {officeName(akte.country)}
             {akte.officialNumber ? ` · ${akte.officialNumber}` : null}
           </span>
         }

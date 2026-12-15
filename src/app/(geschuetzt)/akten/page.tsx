@@ -7,7 +7,8 @@ import { AktenStatus } from "@/components/ui/status";
 import { searchCasesPage } from "@/lib/cases/cases";
 import { MELDUNG_AKTEN } from "@/lib/cases/messages";
 import { STATUS_TITEL, TYP_TITEL } from "@/lib/cases/validation";
-import { countryName, countryOptions } from "@/lib/parties/countries";
+import { LandOptionen } from "@/components/ui/land-optionen";
+import { officeName, officeOptions } from "@/lib/cases/offices";
 import { requireRole } from "../../_auth/require-role";
 import { AnlegenFormular } from "./forms";
 
@@ -30,7 +31,7 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
     richtung: one(params.richtung),
   });
   const darfSchreiben = authorize(user, ROLLEN_BEARBEITEN).ok;
-  const laender = countryOptions();
+  const laender = officeOptions();
   const parameter = {
     suche: filter.text,
     typ: filter.type,
@@ -76,13 +77,9 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
             </option>
           ))}
         </Auswahl>
-        <Auswahl label="Land" name="land" defaultValue={filter.country}>
+        <Auswahl label="Land/Amt" name="land" defaultValue={filter.country}>
           <option value="">alle</option>
-          {laender.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.name}
-            </option>
-          ))}
+          <LandOptionen optionen={laender} />
         </Auswahl>
         <Auswahl label="Status" name="status" defaultValue={filter.status}>
           <option value="">alle</option>
@@ -117,7 +114,7 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
                   {kopf("nummer", "Nummer")}
                   {kopf("titel", "Titel")}
                   {kopf("typ", "Typ")}
-                  {kopf("land", "Land")}
+                  {kopf("land", "Land/Amt")}
                   {kopf("aktenzeichen", "Aktenzeichen")}
                   {kopf("status", "Status")}
                 </tr>
@@ -132,7 +129,7 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td>{c.title}</td>
                     <td>{TYP_TITEL[c.type]}</td>
-                    <td>{countryName(c.country)}</td>
+                    <td>{officeName(c.country)}</td>
                     <td className="mono">{c.officialNumber ?? ""}</td>
                     <td>
                       <AktenStatus status={c.status} />

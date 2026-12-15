@@ -1,5 +1,5 @@
 import { parseGermanDate } from "../audit/filter";
-import { isCountryCode } from "../parties/countries";
+import { isOfficeCode } from "./offices";
 import { MELDUNG_AKTEN as M } from "./messages";
 
 export const TYP_TITEL = {
@@ -83,7 +83,7 @@ export function parseCaseInput(
   const title = typeof input.title === "string" ? input.title.trim() : "";
   if (title === "") felder.title = M.titelLeer;
   else if ([...title].length > TITEL_MAX) felder.title = M.titelZuLang;
-  const country = isCountryCode(input.country) ? input.country : null;
+  const country = isOfficeCode(input.country) ? input.country : null;
   if (country === null) felder.country = M.landUngueltig;
   const officialNumber = optionalText(input.officialNumber);
   if (officialNumber !== null && [...officialNumber].length > AKTENZEICHEN_MAX) {
@@ -137,7 +137,7 @@ export function parseCaseFilter(raw: Record<string, unknown>): CaseFilter {
   return {
     text: str(raw.text),
     type: isCaseType(raw.type) ? raw.type : null,
-    country: isCountryCode(country) ? country : null,
+    country: isOfficeCode(country) ? country : null,
     status: isCaseStatus(raw.status) ? raw.status : null,
   };
 }

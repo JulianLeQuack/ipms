@@ -10,7 +10,7 @@ import {
   type SessionUser,
 } from "../auth/roles";
 import { withTransaction } from "../db/pool";
-import { countryName } from "../parties/countries";
+import { officeName } from "./offices";
 import { escapeLike } from "../parties/validation";
 import {
   SEITENGROESSE,
@@ -82,7 +82,7 @@ function auditRecord(c: CaseInput & { status: CaseStatus; statusDate: string }):
   return {
     Typ: TYP_TITEL[c.type],
     Titel: c.title,
-    Land: `${countryName(c.country)} (${c.country})`,
+    Land: `${officeName(c.country)} (${c.country})`,
     "Amtliches Aktenzeichen": c.officialNumber,
     Anmeldedatum: c.filingDate ? formatDate(c.filingDate) : null,
     Veröffentlichungsdatum: c.publicationDate ? formatDate(c.publicationDate) : null,

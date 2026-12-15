@@ -119,6 +119,29 @@ describe("Akten anlegen", () => {
     expect(await db.auditEntries()).toHaveLength(4);
   });
 
+  it("REQ-035: [1, 3, 4, 5] Akte beim Europäischen Patentamt: gespeichert, protokolliert, filterbar, Aktenzeichen je Amt eindeutig", async () => {
+    const { actor, id } = await create({
+      ...GUELTIG,
+      country: "EP",
+      officialNumber: "EP 1 234 567",
+    });
+    expect((await getCase(actor, id))?.country).toBe("EP");
+    const eintrag = (await db.auditEntries()).find((e) => e.action === "created");
+    expect(JSON.stringify(eintrag)).toContain("Europäisches Patentamt (EP)");
+    const doppelt = await createCase(
+      actor,
+      { ...GUELTIG, country: "EP", officialNumber: "EP 1 234 567" },
+      T0,
+    );
+    expect(doppelt.ok).toBe(false);
+    expect(
+      (await createCase(actor, { ...GUELTIG, country: "WO", officialNumber: "EP 1 234 567" }, T0))
+        .ok,
+    ).toBe(true);
+    const treffer = await searchCases(actor, { country: "EP" });
+    expect(treffer.map((c) => c.id)).toEqual([id]);
+  });
+
   it("REQ-030: [8] Lesen darf nicht anlegen, ändern oder den Status ändern", async () => {
     const { id } = await create();
     const lesen = await actorWith("lesen");

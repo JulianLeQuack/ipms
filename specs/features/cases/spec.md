@@ -20,7 +20,7 @@ Akzeptanzkriterien:
 2. FALLS Typ, Titel oder Land fehlen, DANN SOLL das System das Speichern ablehnen.
 3. FALLS das Veröffentlichungsdatum vor dem Anmeldedatum liegt, DANN SOLL das System das Speichern ablehnen.
 4. FALLS ein amtliches Aktenzeichen im selben Land bereits vergeben ist, DANN SOLL das System das Speichern ablehnen.
-5. FALLS der Titel länger als 300 Zeichen ist, das Land kein gültiger ISO-Ländercode (zwei Buchstaben) ist, der Typ unbekannt ist, das Aktenzeichen länger als 100 Zeichen ist oder ein Datum kein gültiges Datum im Format TT.MM.JJJJ ist, DANN SOLL das System das Speichern ablehnen.
+5. FALLS der Titel länger als 300 Zeichen ist, das Land/Amt weder ein gültiger ISO-Ländercode (zwei Buchstaben) noch ein Amtscode nach REQ-035 ist, der Typ unbekannt ist, das Aktenzeichen länger als 100 Zeichen ist oder ein Datum kein gültiges Datum im Format TT.MM.JJJJ ist, DANN SOLL das System das Speichern ablehnen.
 6. WENN ein Bearbeiter die Daten einer Akte ändert und gültig speichert, DANN SOLL das System die neuen Werte übernehmen; der Status ändert sich dabei nicht (siehe REQ-031).
 7. FALLS die zu ändernde Akte nicht (mehr) existiert, DANN SOLL das System die Änderung mit einem Hinweis ablehnen.
 8. FALLS ein Benutzer mit der Rolle Lesen eine Akte anlegt oder ändert, DANN SOLL das System dies serverseitig ablehnen.
@@ -88,6 +88,21 @@ Akzeptanzkriterien:
 
 Annahme: Die Liste ist nach interner Nummer absteigend sortiert (neueste zuerst).
 
+### REQ-035: Regionale und internationale Ämter
+Status: active
+
+Europäische Patente, Unionsmarken und internationale Anmeldungen laufen nicht bei einem Landesamt. Akten nennen deshalb „Land/Amt“; die Codes folgen WIPO ST.3.
+
+Akzeptanzkriterien:
+1. WENN ein Bearbeiter eine Akte anlegt oder ändert, DANN SOLL das System als Land/Amt neben allen Ländern die Ämter EP (Europäisches Patentamt), EM (EUIPO), WO (WIPO), BX (Benelux-Amt), EA (Eurasisches Patentamt), AP (ARIPO) und OA (OAPI) anbieten und speichern.
+2. Die Auswahl SOLL die Ämter als eigene Gruppe vor den Ländern zeigen.
+3. WENN eine Akte mit einem Amt angezeigt wird (Aktenliste, Akte, Fälligkeitsliste, Startseite, Protokoll), DANN SOLL das System den deutschen Namen des Amts zeigen.
+4. WENN ein Benutzer Akten- oder Fälligkeitsliste nach Land/Amt filtert, DANN SOLL das System die Ämter als Filterwert anbieten und nur passende Einträge zeigen.
+5. FALLS ein amtliches Aktenzeichen beim selben Amt bereits vergeben ist, DANN SOLL das System das Speichern ablehnen (wie REQ-030, 4).
+6. FALLS für einen Beteiligten ein Amtscode statt eines Landes übermittelt wird, DANN SOLL das System das Speichern ablehnen (Beteiligte haben einen Sitz in einem Land).
+
+Annahme: Typ und Amt werden nicht gegeneinander geprüft (z. B. EM nur für Marken und Designs), weil die Zuordnung je Amt und Schutzrechtsart Sonderfälle hat; die Wahl liegt beim Bearbeiter.
+
 ## Nicht Teil dieses Features
 - Automatische Übernahme von Amtsdaten
 - Priorität und Unterlagen im Detail (Prioritätsansprüche)
@@ -117,3 +132,4 @@ Umsetzung in Teilen: Teil 1 REQ-030, 031, 034 (fertig); Teil 2 REQ-032 mit REQ-0
 | 2026-12-14 | Teil 1 umgesetzt: REQ-030, 031, 034 mit Rollen, Protokoll, Grenzwerten und Annahmen; offene Fragen als Annahmen entschieden | REQ-030, 031, 034 | dieser PR |
 | 2026-12-14 | Teil 2 umgesetzt: REQ-032 (mit Entfernen, Rollen, Protokoll), Löschschutz REQ-023 | REQ-032, REQ-023 | dieser PR |
 | 2026-12-14 | Teil 3 umgesetzt: REQ-033 Familien (Zuordnen, Entfernen, Rollen, Protokoll) | REQ-033 | dieser PR |
+| 2026-12-15 | Regionale und internationale Ämter (EP, EM, WO, BX, EA, AP, OA) als Land/Amt | REQ-030, REQ-035 | – |
