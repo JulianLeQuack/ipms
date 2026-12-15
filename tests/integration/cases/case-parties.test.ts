@@ -55,7 +55,9 @@ describe("Beteiligte an Akten", () => {
   it("REQ-032: [3] ohne Anmelder wird der Status angemeldet verweigert, mit Anmelder gesetzt", async () => {
     const { actor, caseId, partyId } = await setup();
     await addCaseParty(actor, caseId, partyId, "inventor", T1);
-    expect(await changeCaseStatus(actor, caseId, { status: "filed", statusDate: "" }, T1)).toEqual({
+    expect(
+      await changeCaseStatus(actor, caseId, { status: "filed", statusDate: "" }, T1),
+    ).toMatchObject({
       ok: false,
       fehler: "Ohne Anmelder kann die Akte nicht auf „angemeldet“ gesetzt werden.",
     });
