@@ -9,7 +9,7 @@ import {
   listCaseDocuments,
   uploadDocument,
 } from "../../../src/lib/documents/documents";
-import { openFile } from "../../../src/lib/documents/storage";
+import { openFile, readHead } from "../../../src/lib/documents/storage";
 import { setupTestDb, type Role } from "../../support/db";
 
 const db = setupTestDb();
@@ -66,6 +66,7 @@ describe("Dokumente", () => {
         title: "Amtsbescheid März",
         category: "official_notice",
         originalName: "Bescheid.pdf",
+        contentType: "application/pdf",
         sizeBytes: PDF.bytes.length,
         uploadedAt: "2026-03-10",
         uploadedBy: expect.any(String),
@@ -184,5 +185,19 @@ describe("Dokumente", () => {
       ok: false,
       fehler: "Dokument nicht gefunden.",
     });
+  });
+
+  it("REQ-053: [7] readHead liefert den Anfang und meldet Kürzung; Info nennt die Akte", async () => {
+    const { actor, caseId } = await setup();
+    const text = { name: "Notiz.txt", bytes: new TextEncoder().encode("abcdefghij") };
+    const up = await uploadDocument(actor, caseId, { title: "Notiz", category: "other" }, text, T0);
+    if (!up.ok) throw new Error("upload");
+    const info = await getDownloadInfo(actor, up.id);
+    expect(info).toMatchObject({ caseId, contentType: "text/plain; charset=utf-8" });
+    const key = info?.storageKey ?? "";
+    const kurz = await readHead(key, 4);
+    expect([new TextDecoder().decode(kurz.bytes), kurz.truncated]).toEqual(["abcd", true]);
+    const voll = await readHead(key, 10);
+    expect([new TextDecoder().decode(voll.bytes), voll.truncated]).toEqual(["abcdefghij", false]);
   });
 });

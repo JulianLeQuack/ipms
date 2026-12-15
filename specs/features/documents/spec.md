@@ -36,7 +36,21 @@ Akzeptanzkriterien:
 1. WENN ein angemeldeter Benutzer ein Dokument anfordert, DANN SOLL das System die Datei mit ursprünglichem Namen als Download ausliefern.
 2. FALLS ein nicht angemeldeter Besucher die Adresse eines Dokuments aufruft, DANN SOLL das System dies ablehnen.
 3. FALLS das Dokument nicht existiert, DANN SOLL das System eine verständliche Fehlermeldung zeigen.
-4. Das System SOLL Dokumente nie im Browser darstellen oder ausführen, sondern nur als Download ausliefern.
+4. Das System SOLL Dokumente über die Download-Adresse nie im Browser darstellen oder ausführen, sondern nur als Download ausliefern.
+
+### REQ-053: Dokument im Browser ansehen
+Status: active
+
+Berechtigte sehen PDF, Bilder (PNG, JPG, GIF) und Textdateien direkt in der Anwendung, ohne die Datei herunterzuladen. Word und Excel bleiben Download.
+
+Akzeptanzkriterien:
+1. WENN ein angemeldeter Benutzer bei einem PDF, Bild oder einer Textdatei „Ansehen“ wählt, DANN SOLL das System das Dokument auf einer Ansichtsseite der Anwendung darstellen und dort einen Download-Link anbieten.
+2. Das System SOLL für Word- und Excel-Dokumente kein „Ansehen“ anbieten, sondern nur den Download.
+3. FALLS ein nicht angemeldeter Besucher die Ansicht oder den Inhalt aufruft, DANN SOLL das System dies ablehnen.
+4. FALLS das Dokument nicht existiert oder seine Datei nicht lesbar ist, DANN SOLL das System eine verständliche Fehlermeldung zeigen.
+5. FALLS der Typ des Dokuments nicht ansehbar ist, DANN SOLL das System die Ansicht mit einem Hinweis ablehnen.
+6. Das System SOLL Inhalte aus Uploads in der Ansicht nie als Skript oder Seite ausführen.
+7. FALLS die Textdatei größer als 1 MB ist, DANN SOLL das System nur den Anfang zeigen und auf den Download hinweisen.
 
 ### REQ-052: Dokument löschen
 Status: active
@@ -52,7 +66,7 @@ Akzeptanzkriterien:
 ## Nicht Teil dieses Features
 - Versionierung von Dokumenten
 - Volltextsuche in Dokumenten
-- Vorschau im Browser
+- Vorschau von Word- und Excel-Dateien (nur Download; eine Umwandlung bräuchte schwere Zusatzbibliotheken)
 - Virenscan
 
 ## Offene Fragen
@@ -73,3 +87,4 @@ Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
 | 2026-12-15 | REQ-050 bis REQ-052 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-050, REQ-051, REQ-052 | dieser PR |
+| 2026-12-15 | Ansicht im Browser für PDF, Bilder, Text (Download-Pfad bleibt reiner Anhang) | REQ-051, REQ-053 | dieser PR |
