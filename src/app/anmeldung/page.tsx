@@ -11,7 +11,7 @@ export default async function AnmeldungSeite() {
   });
   if (decision.ok) redirect(decision.user.mustChangePassword ? "/passwort-aendern" : "/");
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Anmelden</h1>
       <AnmeldeFormular />
     </main>

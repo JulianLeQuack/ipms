@@ -9,7 +9,7 @@ export default async function PasswortAendernSeite() {
   const user = await requireRole(ROLLEN_ALLE, { allowPendingPasswordChange: true });
   if (!user.mustChangePassword) redirect("/");
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Passwort ändern</h1>
       <p>Bitte vergeben Sie ein neues Passwort, bevor Sie fortfahren.</p>
       <PasswortFormular />

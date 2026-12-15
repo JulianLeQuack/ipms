@@ -16,7 +16,7 @@ export function AnlegenFormular() {
   );
   const ref = useFehlerFokus(state);
   return (
-    <form action={formAction} ref={ref}>
+    <form action={formAction} ref={ref} data-ungespeichert>
       <Feld
         label="E-Mail-Adresse"
         name="email"

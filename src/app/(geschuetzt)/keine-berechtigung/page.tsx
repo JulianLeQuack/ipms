@@ -5,7 +5,7 @@ import { requireRole } from "../../_auth/require-role";
 export default async function KeineBerechtigungSeite() {
   await requireRole(ROLLEN_ALLE);
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <p>{MELDUNG.keineBerechtigung}</p>
     </main>
   );

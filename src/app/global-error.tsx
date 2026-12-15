@@ -6,7 +6,7 @@ export default function GlobalFehlerseite({ retry }: { error: unknown; retry: ()
   return (
     <html lang="de">
       <body>
-        <main>
+        <main id="inhalt" tabIndex={-1}>
           <p>{MELDUNG.dienstNichtVerfuegbar}</p>
           <button type="button" onClick={() => retry()}>
             Erneut versuchen

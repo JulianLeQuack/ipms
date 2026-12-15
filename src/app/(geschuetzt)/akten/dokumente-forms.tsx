@@ -26,7 +26,7 @@ export function DokumentFormular({
   const dateiFehler = lokal ?? felder.file;
   const ref = useFehlerFokus(state);
   return (
-    <form action={formAction} ref={ref} noValidate>
+    <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <input type="hidden" name="akteId" value={akteId} />
       <Feld
         label="Datei (PDF, Word, Excel, Bild oder Text, höchstens 25 MB)"

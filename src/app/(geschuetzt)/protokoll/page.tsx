@@ -35,7 +35,7 @@ export default async function ProtokollSeite({ searchParams }: { searchParams: P
   };
 
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Protokoll</h1>
       <form method="get" key={JSON.stringify(parsed.roh)}>
         <p>

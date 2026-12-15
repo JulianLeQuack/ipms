@@ -47,7 +47,7 @@ export default async function AktenPage({ searchParams }: { searchParams: Promis
     />
   );
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <h1>Akten</h1>
       <form method="get" role="search" className="filterleiste">
         <Feld

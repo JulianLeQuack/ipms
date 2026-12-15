@@ -40,7 +40,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
     grantDate: formatDate(akte.grantDate),
   };
   return (
-    <main>
+    <main id="inhalt" tabIndex={-1}>
       <p>
         <Link href="/akten">Zurück zu den Akten</Link>
       </p>
