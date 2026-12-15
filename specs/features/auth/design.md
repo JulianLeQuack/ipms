@@ -453,6 +453,8 @@ Nur Zeitlogik eigenschaftsbasiert (CLAUDE.md):
 
 ### Aufgaben
 
+Stand 2026-12-15: alle Aufgaben erledigt, REQ-006 bis REQ-009 `active`.
+
 **Tests zuerst** (jeder Testname nennt die ID mit Kriterium, z. B. `REQ-006: [3] …`):
 1. Unit/Eigenschaft `tests/unit/auth/session.property.test.ts`: E10, E11 (REQ-009, 1 und 2; REQ-001, 6). Unit `tests/unit/auth/session.test.ts`: Grenzen genau 7 Tage und 7 Tage − 1 ms.
 2. Integration `tests/integration/auth/session.test.ts`: `resolveSession` mit `created_at = now − 7 d` und `last_activity = now − 1 min` → `null`, Zeile gelöscht (REQ-009, 2); `created_at = now − 7 d + 1 ms` → Benutzer (REQ-009, 1); erneute Anmeldung danach ergibt lebende Sitzung (REQ-009, 3); `login` räumt Sitzungen ≥ 7 Tage desselben Benutzers auf.
