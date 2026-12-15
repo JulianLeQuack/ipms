@@ -2,12 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ROLLEN_ALLE, ROLLEN_BEARBEITEN, authorize } from "@/lib/auth/roles";
 import { listCaseParties } from "@/lib/cases/case-parties";
+import { listCaseDeadlines } from "@/lib/deadlines/deadlines";
+import { ART_TITEL } from "@/lib/deadlines/validation";
 import { listFamily } from "@/lib/cases/families";
 import { getCase } from "@/lib/cases/cases";
 import { ROLLE_TITEL, STATUS_TITEL, TYP_TITEL, formatDate } from "@/lib/cases/validation";
 import { countryName, countryOptions } from "@/lib/parties/countries";
 import { searchParties } from "@/lib/parties/parties";
 import { requireRole } from "../../../_auth/require-role";
+import { ErledigenFormular, FristFormular } from "../fristen-forms";
 import {
   AendernFormular,
   BeteiligterHinzufuegenFormular,
@@ -24,6 +27,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
   const darfSchreiben = authorize(user, ROLLEN_BEARBEITEN).ok;
   const beteiligte = await listCaseParties(user, akte.id);
   const familie = await listFamily(user, akte.id);
+  const fristen = await listCaseDeadlines(user, akte.id);
   const auswahl = darfSchreiben ? await searchParties(user, "") : [];
   const werte = {
     ...akte,
@@ -62,6 +66,30 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
           rollen={ROLLE_TITEL}
         />
       ) : null}
+      <h2>Fristen</h2>
+      {fristen.length === 0 ? (
+        <p>Keine Fristen erfasst.</p>
+      ) : (
+        <ul>
+          {fristen.map((f) => (
+            <li key={f.id}>
+              {formatDate(f.dueDate)} {ART_TITEL[f.kind]}
+              {f.description ? `: ${f.description}` : ""}
+              {f.kind === "annual_fee" && f.amount !== null && f.currency !== null
+                ? ` (Gebührenjahr ${f.feeYear}, ${Number(f.amount).toLocaleString("de-DE", { style: "currency", currency: f.currency })})`
+                : ""}
+              {" – "}
+              {f.status === "done"
+                ? `erledigt am ${formatDate(f.doneDate)} von ${f.doneBy ?? "–"}`
+                : "offen"}
+              {darfSchreiben && f.status === "open" ? (
+                <ErledigenFormular akteId={akte.id} fristId={f.id} />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {darfSchreiben ? <FristFormular akteId={akte.id} arten={ART_TITEL} /> : null}
       <h2>Familie</h2>
       {familie.length === 0 ? (
         <p>Die Akte gehört keiner Familie an.</p>

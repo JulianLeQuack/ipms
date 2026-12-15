@@ -54,7 +54,7 @@ function parseId(id: unknown): number | null {
 }
 
 /** Heutiger Kalendertag in Berlin als "JJJJ-MM-TT" (Art. 13: Datum ohne Uhrzeit). */
-function berlinToday(now: Date): string {
+export function berlinToday(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Berlin",
     year: "numeric",
