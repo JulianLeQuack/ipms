@@ -106,5 +106,75 @@ test("REQ-042: [1, 2, 3] REQ-043: [1] REQ-138: [7] überfällige Frist in Liste,
   await expect(page.getByText("Keine Fristen gefunden.")).toBeVisible();
 
   await page.goto("/");
-  await expect(page.getByText(/\d+ überfällig, \d+ in den nächsten 14 Tagen fällig/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^\d+ überfällig$/ })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /^\d+ in den nächsten 14 Tagen fällig$/ }),
+  ).toBeVisible();
+});
+
+test("REQ-042: [7] REQ-043: [3, 4] REQ-139: [1, 2, 3] Startseite mit Kennzahlen, nächsten Fristen und Schnellaktionen, Erledigen in der Fälligkeitsliste", async ({
+  page,
+}) => {
+  const bearbeiter = await createUser({ role: "bearbeiter" });
+  await loginToHome(page, bearbeiter.email, bearbeiter.password);
+  await expect(page.getByRole("link", { name: "Neuen Beteiligten anlegen" })).toBeVisible();
+  await page.getByRole("link", { name: "Neue Akte anlegen" }).click();
+  await expect(page).toHaveURL(/\/akten#neu$/);
+  await page.waitForLoadState("networkidle");
+  const titel = `Start ${uniqueEmail("s")}`;
+  const aForm = page.locator("form:has(button:text('Akte anlegen'))");
+  await field(aForm, "titel").fill(titel);
+  await afterAction(page, () => aForm.locator('button[type="submit"]').click());
+  await expect(page).toHaveURL(/\/akten\/\d+$/);
+  await reiter(page, "Fristen");
+  const form = page.locator("form:has(button:text('Frist anlegen'))");
+  await field(form, "faelligkeit").fill("03.01.2000");
+  await field(form, "beschreibung").fill("Uralt");
+  await afterAction(page, () => form.locator('button[type="submit"]').click());
+  await expect(page.getByText("Frist gespeichert.")).toBeVisible();
+
+  // Kennzahlen und nächste Fristen mit Verweis auf den Reiter Fristen der Akte
+  await page.goto("/");
+  const zahlen = page.getByRole("region", { name: "Fristen in Zahlen" });
+  await expect(zahlen.getByRole("link", { name: /^\d+ überfällig$/ })).toBeVisible();
+  await expect(
+    zahlen.getByRole("link", { name: /^\d+ in den nächsten 14 Tagen fällig$/ }),
+  ).toBeVisible();
+  await expect(
+    zahlen.getByRole("link", { name: /^\d+ offen in den nächsten 90 Tagen$/ }),
+  ).toBeVisible();
+  const eintrag = page
+    .getByRole("region", { name: "Nächste Fristen" })
+    .getByRole("listitem")
+    .filter({ hasText: titel });
+  await expect(eintrag).toContainText("03.01.2000");
+  await expect(eintrag).toContainText("überfällig");
+  await eintrag.getByRole("link").click();
+  await expect(page).toHaveURL(/\/akten\/\d+\?bereich=fristen$/);
+
+  // Aktensuche auf der Startseite
+  await page.goto("/");
+  const suche = page.getByRole("search", { name: "Akten" });
+  await field(suche, "suche").fill(titel);
+  await suche.getByRole("button", { name: "Suchen" }).click();
+  await expect(page).toHaveURL(/\/akten\?suche=/);
+  await expect(page.getByRole("row", { name: new RegExp(titel) })).toBeVisible();
+
+  // Erledigen direkt in der Fälligkeitsliste, nach Rückfrage
+  await page.goto(`/fristen?akte=${encodeURIComponent(titel)}`);
+  await page.waitForLoadState("networkidle");
+  const zeile = page.getByRole("row", { name: /03\.01\.2000/ });
+  await expect(zeile).toContainText("Uralt");
+  await afterAction(page, () => bestaetigt(zeile.locator("form")));
+  await expect(page.getByText("Keine Fristen gefunden.")).toBeVisible();
+
+  // Lesen: keine Schnellaktionen, kein Erledigen
+  await page.context().clearCookies();
+  const lesen = await createUser({ role: "lesen" });
+  await loginToHome(page, lesen.email, lesen.password);
+  await expect(page.getByRole("search", { name: "Akten" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Neue Akte anlegen" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Neuen Beteiligten anlegen" })).toHaveCount(0);
+  await page.goto("/fristen");
+  await expect(page.getByRole("button", { name: "Als erledigt markieren" })).toHaveCount(0);
 });

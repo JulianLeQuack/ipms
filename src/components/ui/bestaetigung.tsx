@@ -25,7 +25,7 @@ export function Bestaetigung({
       <button
         type="button"
         ref={ausloeser}
-        className={gefahr ? "knopf-gefahr" : undefined}
+        className={gefahr ? "knopf-gefahr" : "knopf-sekundaer"}
         onClick={() => setOffen(true)}
       >
         {label}

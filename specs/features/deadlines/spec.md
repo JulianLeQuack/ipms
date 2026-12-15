@@ -57,6 +57,7 @@ Akzeptanzkriterien:
 4. FALLS keine Frist passt, DANN SOLL das System dies ausdrücklich melden.
 5. FALLS ein Filterwert unbekannt ist, DANN SOLL das System ihn ignorieren.
 6. Erledigte Fristen SOLL das System in der Liste nicht zeigen.
+7. WENN ein Benutzer mit Schreibrecht in der Fälligkeitsliste eine Frist nach Rückfrage als erledigt markiert, DANN SOLL das System sie wie an der Akte erledigen (Datum, Benutzer, Protokoll) und nicht mehr in der Liste zeigen. FALLS ein Benutzer nur lesen darf, DANN SOLL das System dort keinen Erledigen-Knopf zeigen.
 
 Annahme: „Überfällig“ bedeutet Fälligkeit vor dem heutigen Tag (Europe/Berlin); am Fälligkeitstag ist die Frist noch nicht überfällig.
 
@@ -68,6 +69,8 @@ Fristen, die in 14 Tagen oder früher fällig sind, werden nach der Anmeldung he
 Akzeptanzkriterien:
 1. WENN sich ein Benutzer anmeldet, DANN SOLL das System die Anzahl überfälliger und in 14 Tagen (heute eingeschlossen) fälliger offener Fristen auf der Startseite zeigen, mit Verweis auf die Fälligkeitsliste.
 2. FALLS keine Fristen anstehen, DANN SOLL das System dies ausdrücklich so anzeigen.
+3. Die Startseite SOLL die Zahlen als getrennte Kennzahlen zeigen: überfällig, in den nächsten 14 Tagen fällig und offen in den nächsten 90 Tagen, jede mit Verweis auf die Fälligkeitsliste.
+4. Die Startseite SOLL die nächsten höchstens fünf offenen Fristen (überfällige zuerst, überfällige gekennzeichnet) mit Datum, Art und Akte als Verweis auf den Reiter Fristen der Akte zeigen.
 
 ## Nicht Teil dieses Features
 - E-Mail-Erinnerungen
@@ -94,3 +97,4 @@ Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
 | 2026-12-15 | REQ-040 und REQ-041 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-040, REQ-041 | #21 |
 | 2026-12-15 | REQ-042 und REQ-043 präzisiert und freigegeben (Fehlerfälle, Überfälligkeit) | REQ-042, REQ-043 | dieser PR |
+| 2026-12-15 | Erledigen direkt in der Fälligkeitsliste; Startseite mit Kennzahlen und nächsten Fristen | REQ-042, REQ-043 | – |

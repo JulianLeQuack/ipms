@@ -96,6 +96,16 @@ Akzeptanzkriterien:
 6. WENN ein Benutzer im Formular „Frist anlegen“ eine andere Art als Jahresgebühr wählt, DANN SOLL das System die Felder Gebührenjahr, Betrag und Währung nicht zeigen.
 7. WENN ein Benutzer in der Fälligkeitsliste eine Akte öffnet, DANN SOLL das System den Reiter „Fristen“ dieser Akte zeigen.
 
+### REQ-139: Startseite mit Schnellzugriff
+Status: active
+
+Die Startseite ist der Einstieg in die tägliche Arbeit: Fristen im Blick, häufige Aktionen mit einem Klick.
+
+Akzeptanzkriterien:
+1. WENN ein Benutzer die Startseite öffnet, DANN SOLL das System eine Aktensuche zeigen, die zur Aktenliste mit dem Suchbegriff führt.
+2. WENN ein Benutzer mit Schreibrecht die Startseite öffnet, DANN SOLL das System Schnellaktionen „Neue Akte anlegen“ und „Neuen Beteiligten anlegen“ zeigen, die zum jeweiligen Formular führen.
+3. FALLS ein Benutzer nur lesen darf, DANN SOLL das System diese Schnellaktionen nicht zeigen.
+
 ## Nicht Teil dieses Features
 Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 
@@ -112,3 +122,4 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | 2026-12-15 | E-Mail bleibt nach fehlgeschlagener Anmeldung, deutsche Hinweisseite bei unbekannten Seiten, Rückfrage beim Entfernen aus der Familie | REQ-132, REQ-133, REQ-137 | – |
 | 2026-12-15 | Neues Erscheinungsbild: Kopfzeile mit aktiver Navigation, Seitenkopf, Karten, Kennzeichnungen, Tabellenrahmen | REQ-130, REQ-133 | – |
 | 2026-12-15 | Akte mit Seitenkopf und Reitern statt langer Seite, Jahresgebühr-Felder nur bei Jahresgebühr, Fälligkeitsliste öffnet den Reiter Fristen | REQ-138 | – |
+| 2026-12-15 | Startseite mit Aktensuche und Schnellaktionen | REQ-139 | – |
