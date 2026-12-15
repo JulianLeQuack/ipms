@@ -12,6 +12,15 @@ import { isCountryCode } from "../parties/countries";
 import { escapeLike } from "../parties/validation";
 import { formatDate } from "../cases/validation";
 import { withTransaction } from "../db/pool";
+import {
+  SEITENGROESSE,
+  paginiere,
+  parseSeite,
+  parseSortierung,
+  seitenInfo,
+  type Seite,
+  type Sortierung,
+} from "../listen";
 import { MELDUNG_FRISTEN as M } from "./messages";
 import {
   ART_TITEL,
@@ -246,6 +255,54 @@ export async function listDueDeadlines(
     );
     return rows;
   }, "listDueDeadlines");
+}
+
+const FRIST_SORT_SQL: Record<string, string> = {
+  faellig: "d.due_date",
+  art: "d.kind",
+  akte: "c.internal_number",
+  land: "c.country",
+};
+export const FRISTEN_SORTIERUNG = Object.keys(FRIST_SORT_SQL);
+export const FRISTEN_STANDARD: Sortierung = { schluessel: "faellig", richtung: "asc" };
+
+/** Seitenweise Fälligkeitsliste (REQ-134): 50 je Seite, sortierbar, mit Gesamtzahl. */
+export async function listDueDeadlinesPage(
+  actor: SessionUser,
+  raw: Record<string, unknown>,
+  anfrage: { seite?: unknown; sortierung?: unknown; richtung?: unknown } = {},
+  now: Date = new Date(),
+): Promise<Seite<DueDeadline>> {
+  requireReader(actor);
+  const f = parseDueFilter(raw);
+  const sortierung = parseSortierung(anfrage, FRISTEN_SORTIERUNG, FRISTEN_STANDARD);
+  const spalte = FRIST_SORT_SQL[sortierung.schluessel] as string;
+  const richtung = sortierung.richtung === "desc" ? "DESC" : "ASC";
+  const where = `d.status = 'open' AND d.due_date <= $1::date + 90
+         AND ($2::text IS NULL OR d.kind = $2)
+         AND ($3::text IS NULL OR c.country = $3)
+         AND (c.internal_number ILIKE $4 OR c.title ILIKE $4)`;
+  const params = [berlinToday(now), f.kind, f.country, `%${escapeLike(f.text)}%`];
+  return withTransaction(async (client) => {
+    const { rows: z } = await client.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM deadlines d JOIN cases c ON c.id = d.case_id WHERE ${where}`,
+      params,
+    );
+    const gesamt = (z[0] as { n: number }).n;
+    const info = seitenInfo(gesamt, parseSeite(anfrage.seite));
+    const { rows } = await client.query<DueDeadline>(
+      `SELECT d.id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS "dueDate", d.description, d.status,
+              NULL AS "doneDate", NULL AS "doneBy", d.fee_year AS "feeYear",
+              d.amount::text AS amount, d.currency, (d.due_date < $1::date) AS overdue,
+              c.id AS "caseId", c.internal_number AS "internalNumber", c.title, c.country
+       FROM deadlines d JOIN cases c ON c.id = d.case_id
+       WHERE ${where}
+       ORDER BY ${spalte} ${richtung}, d.due_date, c.internal_number, d.id
+       LIMIT ${SEITENGROESSE} OFFSET ${info.offset}`,
+      params,
+    );
+    return paginiere(rows, gesamt, info.seite, info.seitenzahl, sortierung);
+  }, "listDueDeadlinesPage");
 }
 
 /** Anzahl überfälliger und in 14 Tagen fälliger offener Fristen (REQ-043). */

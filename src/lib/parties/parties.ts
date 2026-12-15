@@ -8,6 +8,15 @@ import {
   type SessionUser,
 } from "../auth/roles";
 import { withTransaction } from "../db/pool";
+import {
+  SEITENGROESSE,
+  paginiere,
+  parseSeite,
+  parseSortierung,
+  seitenInfo,
+  type Seite,
+  type Sortierung,
+} from "../listen";
 import { countryName } from "./countries";
 import { MELDUNG_BETEILIGTE as M } from "./messages";
 import {
@@ -183,6 +192,44 @@ export async function searchParties(actor: SessionUser, term: unknown): Promise<
     );
     return rows;
   }, "searchParties");
+}
+
+const PARTY_SORT_SQL: Record<string, string> = {
+  name: "lower(name)",
+  art: "kind",
+  land: "country",
+  email: "email",
+};
+export const BETEILIGTE_SORTIERUNG = Object.keys(PARTY_SORT_SQL);
+export const BETEILIGTE_STANDARD: Sortierung = { schluessel: "name", richtung: "asc" };
+
+/** Seitenweise Beteiligte (REQ-134): 50 je Seite, sortierbar, mit Gesamtzahl. */
+export async function searchPartiesPage(
+  actor: SessionUser,
+  term: unknown,
+  anfrage: { seite?: unknown; sortierung?: unknown; richtung?: unknown } = {},
+): Promise<Seite<Party>> {
+  requireReader(actor);
+  const text = typeof term === "string" ? term.trim() : "";
+  const like = `%${escapeLike(text)}%`;
+  const sortierung = parseSortierung(anfrage, BETEILIGTE_SORTIERUNG, BETEILIGTE_STANDARD);
+  const spalte = PARTY_SORT_SQL[sortierung.schluessel] as string;
+  const richtung = sortierung.richtung === "desc" ? "DESC" : "ASC";
+  return withTransaction(async (client) => {
+    const { rows: z } = await client.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM parties WHERE name ILIKE $1",
+      [like],
+    );
+    const gesamt = (z[0] as { n: number }).n;
+    const info = seitenInfo(gesamt, parseSeite(anfrage.seite));
+    const { rows } = await client.query<Party>(
+      `SELECT ${COLUMNS} FROM parties WHERE name ILIKE $1
+       ORDER BY ${spalte} ${richtung} NULLS LAST, id
+       LIMIT ${SEITENGROESSE} OFFSET ${info.offset}`,
+      [like],
+    );
+    return paginiere(rows, gesamt, info.seite, info.seitenzahl, sortierung);
+  }, "searchPartiesPage");
 }
 
 export async function getParty(actor: SessionUser, partyId: unknown): Promise<Party | null> {
