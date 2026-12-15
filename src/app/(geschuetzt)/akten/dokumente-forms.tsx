@@ -33,13 +33,25 @@ export function DokumentFormular({
         name="datei"
         type="file"
         accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.txt"
+        hinweis={
+          state.felder || state.fehler
+            ? "Nach einem Fehler bitte die Datei erneut wählen. Titel und Kategorie bleiben erhalten."
+            : undefined
+        }
         fehler={dateiFehler}
         onChange={(e) => {
           const datei = e.currentTarget.files?.[0];
           if (datei && datei.size > MAX_BYTES) {
             e.currentTarget.value = "";
             setLokal(MELDUNG_ZU_GROSS);
-          } else setLokal(undefined);
+            return;
+          }
+          setLokal(undefined);
+          // Titel aus dem Dateinamen vorbelegen, ohne Eingaben zu überschreiben (REQ-050, 10)
+          const titel = e.currentTarget.form?.elements.namedItem("titel");
+          if (datei && titel instanceof HTMLInputElement && titel.value.trim() === "") {
+            titel.value = datei.name.replace(/\.[^.]*$/, "").slice(0, 200);
+          }
         }}
       />
       <Feld
