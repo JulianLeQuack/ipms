@@ -7,7 +7,7 @@ Eine lokal betriebene KI unterstützt das Team bei formalen Prüfungen, der Such
 - Als Bearbeiter möchte ich ein Patent formal gegen die aktuellen Gesetze prüfen lassen, um Mängel vor der Einreichung zu finden.
 - Als Benutzer möchte ich Informationen in Akten und Dokumenten per Frage finden, mit Quellenangabe.
 - Als Bearbeiter möchte ich Entwürfe für E-Mails an Ämter erhalten, die ich prüfe und selbst freigebe.
-- Als Bearbeiter möchte ich aus E-Mails von Mandanten Aktenvorschläge erhalten, Amtsbescheide auswerten lassen und Dokumente automatisch einordnen lassen.
+- Als Bearbeiter möchte ich aus E-Mails von Mandanten Aktenvorschläge erhalten (Text wird zunächst manuell eingefügt), Amtsbescheide auswerten lassen und Dokumente automatisch einordnen lassen.
 - Als Admin möchte ich die KI auf normaler Hardware betreiben und Gesetzesdaten aktuell halten.
 
 ## Requirements
@@ -71,7 +71,7 @@ Status: draft
 Die KI ändert nie selbstständig Daten und versendet nie selbstständig.
 
 Akzeptanzkriterien:
-1. Das System SOLL eine E-Mail erst nach ausdrücklicher Bestätigung durch einen Bearbeiter versenden oder zur Übergabe freigeben.
+1. Das System SOLL E-Mails ausschließlich als Entwurf erzeugen und nie selbst versenden; ein Bearbeiter übernimmt einen bestätigten Entwurf selbst in sein Mailprogramm.
 2. Das System SOLL ein Prüfergebnis erst nach ausdrücklicher Bestätigung durch einen Bearbeiter in die Akte übernehmen.
 3. FALLS der Benutzer die Rolle Lesen hat, DANN SOLL das System Bestätigung, Übernahme und Versand ablehnen (serverseitig).
 4. FALLS ein Entwurf nach der Erstellung verändert wurde, DANN SOLL das System vor dem Versand die geänderte Fassung zur Bestätigung anzeigen.
@@ -92,7 +92,7 @@ Status: draft
 Die Rechtsgrundlage ist eine geprüfte, datierte Datenbasis, kein Modellwissen.
 
 Akzeptanzkriterien:
-1. Das System SOLL Gesetzestexte (zum Beispiel PatG, GebrMG, MarkenG, DesignG, Verfahrensordnungen) mit Fassung, Stand und Herkunft speichern.
+1. Das System SOLL Gesetzestexte des deutschen Rechts (zum Beispiel PatG, GebrMG, MarkenG, DesignG, Verfahrensordnungen) mit Fassung, Stand und Herkunft speichern.
 2. WENN ein Admin eine neue Fassung einspielt, DANN SOLL das System sie neben den früheren speichern und als aktuell kennzeichnen.
 3. Das System SOLL jedes Prüfergebnis mit der Fassung der verwendeten Gesetze speichern, sodass es später nachvollziehbar bleibt.
 4. FALLS eine eingespielte Datei ungültig oder unvollständig ist, DANN SOLL das System sie ablehnen und die bisherige Fassung beibehalten.
@@ -125,12 +125,12 @@ Akzeptanzkriterien:
 ### REQ-120: Aktenanlage aus Mandanten-E-Mails
 Status: draft
 
-Aus einer eingegangenen E-Mail samt Anhängen entsteht ein Vorschlag für eine neue Akte oder eine Ergänzung einer bestehenden.
+Aus dem manuell eingefügten Text einer eingegangenen E-Mail entsteht ein Vorschlag für eine neue Akte oder eine Ergänzung einer bestehenden.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter eine E-Mail (Datei) in den Eingang des Systems legt, DANN SOLL das System einen Vorschlag mit Schutzrechtsart, Titel, Beteiligten, Aktenzeichen und Fristhinweisen erzeugen, je mit Fundstelle in der E-Mail oder im Anhang.
+1. WENN ein Bearbeiter den Text einer E-Mail manuell in das System einfügt, DANN SOLL das System einen Vorschlag mit Schutzrechtsart, Titel, Beteiligten, Aktenzeichen und Fristhinweisen erzeugen, je mit Fundstelle im eingefügten Text.
 2. WENN eine passende bestehende Akte oder ein passender Beteiligter gefunden wird, DANN SOLL das System diese vorschlagen, statt Duplikate anzulegen.
-3. Das System SOLL keine Akte, keinen Beteiligten und keine Frist ohne ausdrückliche Bestätigung eines Bearbeiters anlegen (REQ-115); die Anhänge werden erst dann als Dokumente der Akte gespeichert.
+3. Das System SOLL keine Akte, keinen Beteiligten und keine Frist ohne ausdrückliche Bestätigung eines Bearbeiters anlegen (REQ-115).
 4. FALLS die E-Mail keine erkennbaren Angaben zu einem Schutzrecht enthält, DANN SOLL das System dies melden und keinen Vorschlag erzeugen.
 5. FALLS Angaben widersprüchlich oder unsicher sind, DANN SOLL das System sie als unsicher markieren, statt zu raten.
 
@@ -179,10 +179,12 @@ Akzeptanzkriterien:
 Hauptrisiken: Fehlzuordnung bei automatischer Erkennung (REQ-120 bis REQ-124, deshalb nur Vorschläge), Abfluss vertraulicher Schutzrechtsdaten (daher REQ-110), falsche oder erfundene Rechtsaussagen (REQ-111, REQ-113, REQ-117), Umgehung der Rechte über die KI-Suche (REQ-112 Kriterium 2), eingeschleuste Anweisungen in Dokumenten (REQ-119), manipulierte Modelldateien (REQ-119 Kriterium 4).
 
 ## Außerhalb des Umfangs
-Automatisches Anlegen von Akten, Beteiligten oder Fristen ohne Bestätigung, automatischer Versand, Rechtsberatung, Berechnung von Fristen durch die KI, Anbindung an Cloud-Modelle, Training oder Feintuning mit Mandantendaten.
+Automatisches Anlegen von Akten, Beteiligten oder Fristen ohne Bestätigung, jeglicher Versand von E-Mails durch das System, Anbindung an Postfächer, EPÜ und PCT im ersten Zuschnitt, Rechtsberatung, Berechnung von Fristen durch die KI, Anbindung an Cloud-Modelle, Training oder Feintuning mit Mandantendaten.
+
+## Annahmen
+- Annahme: E-Mails sind nicht an das System angebunden; der Text wird manuell eingefügt, eine Automatisierung (Postfachanbindung, Anhänge) folgt später und braucht eine eigene Spec.
+- Annahme: Das System entwirft nur. Es versendet keine E-Mails selbst; ein Bearbeiter übernimmt den bestätigten Entwurf in sein Mailprogramm.
+- Annahme: Zum Start decken die Gesetzesdaten nur deutsches Recht ab. EPÜ und PCT werden aufgenommen, sobald für alle drei Rechtsbereiche öffentliche, maschinenlesbare Quellen für den Datenabruf bestätigt sind.
 
 ## Offene Fragen
-- [KLÄREN: Soll der E-Mail-Versand aus dem System erfolgen oder nur ein Entwurf zur Übernahme in das Mailprogramm? Produkt schließt Versand von Erinnerungen bisher aus.]
-- [KLÄREN: Welche Gesetze und Verfahrensordnungen (nur DE oder auch EPÜ/PCT) müssen zum Start abgedeckt sein?]
-- [KLÄREN: Wie kommen Mandanten-E-Mails in das System (Datei ablegen, Weiterleitung an Postfach, Postfachanbindung)? Produkt schließt E-Mail-Anbindung bisher aus, REQ-120 gilt zunächst nur für abgelegte Dateien.]
 - [KLÄREN: Reale Hardware des Zielbetriebs für REQ-118.]
