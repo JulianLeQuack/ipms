@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, seedCases, uniqueEmail } from "./support/db";
-import { afterAction, field, loginToHome } from "./support/ui";
+import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
 
 function anlegenForm(page: import("@playwright/test").Page) {
   return page.locator("form:has(button:text('Akte anlegen'))");
@@ -188,7 +188,7 @@ test.describe("Akten", () => {
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("link", { name: new RegExp(titel) })).toBeVisible();
     await afterAction(page, () =>
-      page.getByRole("button", { name: "Beteiligten löschen" }).click(),
+      bestaetigt(page.locator("form:has(input[name=beteiligterId])").last()),
     );
     await expect(page.locator("form [role=alert]")).toContainText("mit Akten verknüpft");
     await expect(page).toHaveURL(parteiUrl);

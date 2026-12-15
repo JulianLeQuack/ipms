@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Datumsfeld } from "@/components/ui/datumsfeld";
 import { Auswahl, Feld } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
+import { Bestaetigung } from "@/components/ui/bestaetigung";
 import { Meldung } from "@/components/ui/meldung";
 import { fristAnlegen, fristErledigen, type FristZustand } from "./fristen-actions";
 
@@ -85,9 +86,12 @@ export function ErledigenFormular({ akteId, fristId }: { akteId: number; fristId
     <form action={formAction}>
       <input type="hidden" name="akteId" value={akteId} />
       <input type="hidden" name="fristId" value={fristId} />
-      <button type="submit" disabled={pending}>
-        Als erledigt markieren
-      </button>
+      <Bestaetigung
+        label="Als erledigt markieren"
+        frage="Frist wirklich als erledigt markieren? Das lässt sich hier nicht zurücknehmen."
+        pending={pending}
+        gefahr={false}
+      />
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );

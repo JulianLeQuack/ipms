@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Auswahl, Feld, Textbereich } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
+import { Bestaetigung } from "@/components/ui/bestaetigung";
 import { Meldung } from "@/components/ui/meldung";
 import type { PartyFieldErrors } from "@/lib/parties/validation";
 import {
@@ -142,9 +143,11 @@ export function LoeschenFormular({ beteiligterId }: { beteiligterId: number }) {
   return (
     <form action={formAction}>
       <input type="hidden" name="beteiligterId" value={beteiligterId} />
-      <button type="submit" disabled={pending}>
-        Beteiligten löschen
-      </button>
+      <Bestaetigung
+        label="Beteiligten löschen"
+        frage="Beteiligten endgültig löschen?"
+        pending={pending}
+      />
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );
