@@ -15,6 +15,7 @@ export function AnmeldeFormular() {
         type="text"
         inputMode="email"
         autoComplete="username"
+        defaultValue={state.email ?? ""}
       />
       <Feld label="Passwort" name="passwort" type="password" autoComplete="current-password" />
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}

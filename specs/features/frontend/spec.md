@@ -37,6 +37,7 @@ Akzeptanzkriterien:
 2. FALLS die Validierung fehlschlägt, DANN SOLL das System jeden Fehler am betroffenen Feld zeigen.
 3. FALLS die Validierung fehlschlägt, DANN SOLL das System den Fokus auf das erste fehlerhafte Feld setzen.
 4. Das System SOLL nach einem Fehler nie ein Passwort ins Formular zurückgeben; Anmeldung und Benutzeranlage zeigen ihre Fehler bewusst als Formularmeldung.
+5. FALLS die Anmeldung fehlschlägt, DANN SOLL das System die eingegebene E-Mail-Adresse im Formular erhalten und nur das Passwort leeren.
 
 ### REQ-133: Einheitliche Seiten, Leer- und Ladezustände
 Status: active
@@ -46,6 +47,7 @@ Akzeptanzkriterien:
 2. WENN eine Liste leer ist, DANN SOLL das System einen erklärenden Leerzustand zeigen.
 3. WENN eine Aktion läuft, DANN SOLL das System innerhalb von 100 ms einen Ladezustand zeigen.
 4. WENN ein Benutzer eine Seite mit ungespeicherten Änderungen verlässt, DANN SOLL das System warnen.
+5. FALLS eine aufgerufene Seite, Akte, ein Beteiligter oder ein Dokument nicht existiert, DANN SOLL das System einen deutschen Hinweis im gewohnten Seitenrahmen mit einem Weg zur Startseite bzw. zurück zeigen.
 
 ### REQ-134: Paginierte, sortier- und filterbare Listen
 Status: active
@@ -75,7 +77,7 @@ Akzeptanzkriterien:
 Status: active
 
 Akzeptanzkriterien:
-1. WENN ein Benutzer „Als erledigt markieren“, „Entfernen“ (Beteiligter aus Akte), „Beteiligten löschen“, „Dokument löschen“ oder „Deaktivieren“ wählt, DANN SOLL das System erst nach einer Rückfrage mit „Bestätigen“ und „Abbrechen“ ausführen.
+1. WENN ein Benutzer „Als erledigt markieren“, „Entfernen“ (Beteiligter aus Akte), „Beteiligten löschen“, „Dokument löschen“, „Diese Akte aus der Familie entfernen“ oder „Deaktivieren“ wählt, DANN SOLL das System erst nach einer Rückfrage mit „Bestätigen“ und „Abbrechen“ ausführen.
 2. WENN der Benutzer abbricht, DANN SOLL das System nichts ändern.
 3. Das System SOLL „Entfernen“, „Löschen“ und „Deaktivieren“ optisch von „Hinzufügen“ und „Speichern“ unterscheiden (rote Umrandung).
 4. WENN ein Admin sein eigenes Konto deaktivieren will, DANN SOLL die Rückfrage darauf hinweisen.
@@ -101,3 +103,4 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | 2026-12-15 | Rückfrage vor Erledigen, Entfernen, Löschen, Deaktivieren | REQ-137 | – |
 | 2026-12-15 | Neu-Anlegen-Link oben, Abschnittsnavigation der Akte | REQ-138 | – |
 | 2026-12-15 | Rückfrage auch bei Dokument löschen | REQ-137 | – |
+| 2026-12-15 | E-Mail bleibt nach fehlgeschlagener Anmeldung, deutsche Hinweisseite bei unbekannten Seiten, Rückfrage beim Entfernen aus der Familie | REQ-132, REQ-133, REQ-137 | – |

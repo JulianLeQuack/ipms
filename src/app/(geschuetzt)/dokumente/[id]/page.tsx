@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ROLLEN_ALLE } from "@/lib/auth/roles";
 import { getDownloadInfo } from "@/lib/documents/documents";
 import { MELDUNG_DOKUMENTE as M } from "@/lib/documents/messages";
@@ -8,22 +9,31 @@ import { requireRole } from "../../../_auth/require-role";
 
 const TEXT_MAX = 1024 * 1024;
 
+/** Gleicher Seitenrahmen wie alle Seiten (REQ-133, 1). */
+function Rahmen({ children }: { children: ReactNode }) {
+  return (
+    <main id="inhalt" tabIndex={-1}>
+      {children}
+    </main>
+  );
+}
+
 /** Dokument ansehen (REQ-053): ohne Client-JavaScript, Inhalt nie als Seite ausgeführt. */
 export default async function DokumentPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRole(ROLLEN_ALLE);
   const { id } = await params;
   const info = await getDownloadInfo(user, /^[0-9]{1,10}$/.test(id) ? Number(id) : null);
-  if (!info) return <p role="alert">{M.dokumentNichtGefunden}</p>;
+  if (!info) return <Rahmen>{<p role="alert">{M.dokumentNichtGefunden}</p>}</Rahmen>;
   const kind = previewKind(info.contentType);
   const zurueck = <Link href={`/akten/${info.caseId}`}>Zurück zur Akte</Link>;
   if (kind === null) {
     return (
-      <>
+      <Rahmen>
         <p role="alert">{M.nichtAnsehbar}</p>
         <p>
           <a href={`/api/dokumente/${id}`}>{info.originalName} herunterladen</a> · {zurueck}
         </p>
-      </>
+      </Rahmen>
     );
   }
   let text: { content: string; truncated: boolean } | null = null;
@@ -36,11 +46,11 @@ export default async function DokumentPage({ params }: { params: Promise<{ id: s
       };
     } catch (error) {
       console.error("Dokumentdatei nicht lesbar:", (error as Error).message);
-      return <p role="alert">{M.dokumentNichtGefunden}</p>;
+      return <Rahmen>{<p role="alert">{M.dokumentNichtGefunden}</p>}</Rahmen>;
     }
   }
   return (
-    <>
+    <Rahmen>
       <h1>{info.originalName}</h1>
       <p>
         <a href={`/api/dokumente/${id}`}>Herunterladen</a> · {zurueck}
@@ -66,6 +76,6 @@ export default async function DokumentPage({ params }: { params: Promise<{ id: s
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text.content}</pre>
         </>
       ) : null}
-    </>
+    </Rahmen>
   );
 }
