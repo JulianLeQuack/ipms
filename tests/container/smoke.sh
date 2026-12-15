@@ -26,8 +26,8 @@ compose exec -T db psql -U postgres -d ipms -tAc "select count(*) from schema_mi
 echo "REQ-101.1: kein Root"
 [ "$(compose exec -T app id -u)" != "0" ] || fail "App läuft als root"
 
-echo "REQ-101.2: keine .env und keine Entwicklungsabhängigkeiten im Image"
-compose exec -T app sh -c '! ls -A /app | grep -q "^\.env" && test ! -e /app/node_modules/typescript && test ! -e /app/node_modules/vitest && test ! -e /app/node_modules/@playwright' \
+echo "REQ-101.2, REQ-101.5, BUG-4: keine .env, kein Quellcode, keine Daten, keine Entwicklungsabhängigkeiten im Image"
+compose exec -T app sh -c '! ls -A /app | grep -q "^\.env" && test ! -e /app/src && test ! -e /app/tests && test ! -e /app/data && test ! -e /app/node_modules/typescript && test ! -e /app/node_modules/vitest && test ! -e /app/node_modules/@playwright' \
   || fail ".env oder Entwicklungsabhängigkeiten im Image"
 
 echo "REQ-101.3: Ports nur an 127.0.0.1"
