@@ -25,7 +25,7 @@ export default async function DokumentPage({ params }: { params: Promise<{ id: s
   const info = await getDownloadInfo(user, /^[0-9]{1,10}$/.test(id) ? Number(id) : null);
   if (!info) return <Rahmen>{<p role="alert">{M.dokumentNichtGefunden}</p>}</Rahmen>;
   const kind = previewKind(info.contentType);
-  const zurueck = <Link href={`/akten/${info.caseId}`}>Zurück zur Akte</Link>;
+  const zurueck = <Link href={`/akten/${info.caseId}?bereich=dokumente`}>Zurück zur Akte</Link>;
   if (kind === null) {
     return (
       <Rahmen>

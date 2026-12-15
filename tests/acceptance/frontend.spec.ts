@@ -52,7 +52,7 @@ test.describe("Frontend", () => {
     await expect(page).toHaveURL(/#inhalt$/);
   });
 
-  test("REQ-138: [1, 2, 3] Neu-Anlegen-Link oben (nur mit Schreibrecht) und Abschnittsnavigation der Akte", async ({
+  test("REQ-138: [1, 2, 3, 4, 5, 6] Neu-Anlegen-Link oben (nur mit Schreibrecht), Akte mit Seitenkopf und Reitern", async ({
     page,
   }) => {
     const token = `Navi${Date.now()}`;
@@ -65,23 +65,57 @@ test.describe("Frontend", () => {
     await page.goto("/beteiligte");
     await expect(page.getByRole("link", { name: "Neuen Beteiligten anlegen" })).toBeVisible();
 
+    // Seitenkopf und Übersicht
     await page.goto(`/akten?suche=${token}`);
     await page.getByRole("link", { name: /^9999-/ }).click();
-    const navi = page.getByRole("navigation", { name: "Abschnitte dieser Akte" });
-    await navi.getByRole("link", { name: "Daten" }).click();
-    await expect(page).toHaveURL(/#daten$/);
-    await expect(page.getByRole("heading", { name: "Daten" })).toBeInViewport();
+    await expect(page).toHaveURL(/\/akten\/\d+$/);
+    const akteUrl = page.url();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(token);
+    await expect(page.locator(".seitenkopf .badge")).toBeVisible();
+    const reiter = page.getByRole("navigation", { name: "Bereiche dieser Akte" });
+    await expect(reiter.locator('[aria-current="true"]')).toHaveText("Übersicht");
+    await expect(page.getByRole("heading", { name: "Stammdaten" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nächste Fristen" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Status ändern" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Frist anlegen" })).toHaveCount(0);
 
+    // Reiter wechseln, nur dessen Inhalt erscheint
+    await reiter.getByRole("link", { name: /^Fristen/ }).click();
+    await expect(page).toHaveURL(/\?bereich=fristen$/);
+    await expect(reiter.locator('[aria-current="true"]')).toHaveText(/^Fristen\s*0$/);
+    await expect(page.getByRole("heading", { name: "Stammdaten" })).toHaveCount(0);
+    await reiter.getByRole("link", { name: "Daten bearbeiten" }).click();
+    await expect(page).toHaveURL(/\?bereich=daten$/);
+    await expect(page.getByRole("button", { name: "Änderungen speichern" })).toBeVisible();
+    await page.goto(`${akteUrl}?bereich=gibtsnicht`);
+    await expect(reiter.locator('[aria-current="true"]')).toHaveText("Übersicht");
+
+    // [6] Felder der Jahresgebühr nur bei dieser Art
+    await reiter.getByRole("link", { name: /^Fristen/ }).click();
+    await expect(page).toHaveURL(/\?bereich=fristen$/);
+    await page.waitForLoadState("networkidle");
+    const form = page.locator("form:has(button:text('Frist anlegen'))");
+    await expect(field(form, "gebuehrenjahr")).toHaveCount(0);
+    await field(form, "art").selectOption("annual_fee");
+    await expect(field(form, "gebuehrenjahr")).toBeVisible();
+    await expect(field(form, "betrag")).toBeVisible();
+    await field(form, "art").selectOption("response");
+    await expect(field(form, "waehrung")).toHaveCount(0);
+    await form.evaluate((f: HTMLFormElement) => f.reset()); // keine Warnung beim Verlassen
+
+    // Lesen: kein Anlegen-Link, kein Bearbeiten-Reiter, ?bereich=daten zeigt die Übersicht
     await page.context().clearCookies();
     await anmelden(page, "lesen");
     await page.goto("/akten");
     await expect(page.getByRole("link", { name: "Neue Akte anlegen" })).toHaveCount(0);
-    await page
-      .getByRole("link", { name: /^9999-/ })
-      .first()
-      .click();
-    await expect(page.getByRole("navigation", { name: "Abschnitte dieser Akte" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Status ändern" })).toHaveCount(0);
+    await page.goto(akteUrl);
+    await expect(reiter).toBeVisible();
+    await expect(reiter.getByRole("link", { name: "Daten bearbeiten" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Status ändern" })).toHaveCount(0);
+    await page.goto(`${akteUrl}?bereich=daten`);
+    await expect(reiter.locator('[aria-current="true"]')).toHaveText("Übersicht");
+    await expect(page.getByRole("heading", { name: "Stammdaten" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Änderungen speichern" })).toHaveCount(0);
   });
 
   test("REQ-133: [4] ungespeicherte Änderungen lösen eine Warnung vor dem Verlassen aus", async ({

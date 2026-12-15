@@ -236,32 +236,22 @@ export function BeteiligterHinzufuegenFormular({
   return (
     <form action={formAction}>
       <input type="hidden" name="akteId" value={akteId} />
-      <p>
-        <label>
-          Beteiligter
-          <br />
-          <select name="beteiligterId">
-            {beteiligte.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          Rolle
-          <br />
-          <select name="rolle">
-            {Object.entries(rollen).map(([code, titel]) => (
-              <option key={code} value={code}>
-                {titel}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
+      <div className="formular-raster">
+        <Auswahl label="Beteiligter" name="beteiligterId">
+          {beteiligte.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </Auswahl>
+        <Auswahl label="Rolle" name="rolle">
+          {Object.entries(rollen).map(([code, titel]) => (
+            <option key={code} value={code}>
+              {titel}
+            </option>
+          ))}
+        </Auswahl>
+      </div>
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Beteiligten hinzufügen
