@@ -20,6 +20,9 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 ENV NEXT_RUNTIME=nodejs
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Dokumentdateien (REQ-050): Verzeichnis gehört node, damit das Volume beschreibbar ist.
+ENV IPMS_DOCUMENTS_DIR=/data/documents
+RUN mkdir -p /data/documents && chown node:node /data/documents
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=12 \
