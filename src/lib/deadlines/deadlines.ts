@@ -25,6 +25,7 @@ import { MELDUNG_FRISTEN as M } from "./messages";
 import {
   ART_TITEL,
   isDeadlineKind,
+  isPlausibleDueDate,
   parseDeadlineInput,
   type DeadlineInput,
   type DeadlineKind,
@@ -54,8 +55,10 @@ export type DueDeadline = Deadline & {
   country: string;
 };
 export type DueFilter = { kind: DeadlineKind | null; country: string | null; text: string };
+/** `rueckfrage`: das unplausible Datum, das der Benutzer bestätigen muss (REQ-040, 12, 13). */
 export type CreateResult =
-  { ok: true; id: number } | { ok: false; felder: FieldErrors; allgemein?: string };
+  | { ok: true; id: number }
+  | { ok: false; felder: FieldErrors; allgemein?: string; rueckfrage?: string };
 export type CompleteResult = { ok: true; id: number } | { ok: false; fehler: string };
 export type CancelResult =
   | { ok: true; id: number }
@@ -108,6 +111,15 @@ export async function createDeadline(
   const parsed = parseDeadlineInput(input);
   if (!parsed.ok) return { ok: false, felder: parsed.felder };
   const d = parsed.value;
+  const bestaetigt = typeof input.bestaetigt === "string" ? input.bestaetigt : "";
+  if (!isPlausibleDueDate(d.dueDate, berlinToday(now)) && bestaetigt !== d.dueDate) {
+    const meldung = d.dueDate < "1900-01-01" ? M.datumZuAlt : M.datumZuFern;
+    return {
+      ok: false,
+      felder: { dueDate: meldung(formatDate(d.dueDate)) },
+      rueckfrage: d.dueDate,
+    };
+  }
   const cid = parseId(caseId);
   if (cid === null) return { ok: false, felder: {}, allgemein: M.akteNichtGefunden };
   return withTransaction(async (client): Promise<CreateResult> => {

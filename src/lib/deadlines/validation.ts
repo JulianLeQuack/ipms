@@ -33,6 +33,18 @@ export function parseDueDate(value: string): string | null {
   return parseGermanDate(iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : value);
 }
 
+/**
+ * Plausibel ist ein Fälligkeitsdatum ab dem 01.01.1900 bis genau 10 Jahre nach heute
+ * (REQ-040, 12). Beide Daten als JJJJ-MM-TT; der 29.02. + 10 Jahre ist der 28.02.
+ */
+export function isPlausibleDueDate(iso: string, today: string): boolean {
+  if (iso < "1900-01-01") return false;
+  const [y, m, d] = today.split("-") as [string, string, string];
+  const jahr = String(Number(y) + 10).padStart(4, "0");
+  const grenze = m === "02" && d === "29" ? `${jahr}-02-28` : `${jahr}-${m}-${d}`;
+  return iso <= grenze;
+}
+
 function parseAmount(text: string): { amount: string } | { fehler: string } {
   if (text === "") return { fehler: M.betragFehlt };
   if (/^-\s*[0-9]/.test(text)) return { fehler: M.betragNegativ };

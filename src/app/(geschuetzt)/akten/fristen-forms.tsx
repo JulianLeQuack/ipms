@@ -31,6 +31,7 @@ export function FristFormular({ akteId, arten }: { akteId: number; arten: Titel 
   return (
     <form action={formAction} ref={ref} data-ungespeichert noValidate>
       <input type="hidden" name="akteId" value={akteId} />
+      <input type="hidden" name="bestaetigt" value={state.rueckfrage ?? ""} />
       <div className="formular-raster">
         <Auswahl
           label="Art"

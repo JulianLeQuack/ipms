@@ -3,7 +3,7 @@ import { createUser, uniqueEmail } from "./support/db";
 import { afterAction, bestaetigt, field, loginToHome, reiter } from "./support/ui";
 
 test.describe("Fristen und Jahresgebühren", () => {
-  test("REQ-040: [1, 5, 9, 10, 11] REQ-041: [1, 5, 6] Frist erfassen, Fehler je Feld mit erhaltenen Eingaben, Jahresgebühr, erledigen", async ({
+  test("REQ-040: [1, 5, 9, 10, 11, 12, 13] REQ-041: [1, 5, 6] Frist erfassen, Fehler je Feld mit erhaltenen Eingaben, Jahresgebühr, erledigen", async ({
     page,
   }) => {
     const bearbeiter = await createUser({ role: "bearbeiter" });
@@ -33,6 +33,16 @@ test.describe("Fristen und Jahresgebühren", () => {
     await expect(
       page.getByRole("row", { name: /04\.05\.2026.* Erwiderung Erwiderung auf Bescheid offen/ }),
     ).toBeVisible();
+
+    // REQ-040 [12, 13]: Tippfehler im Jahr führt zur Rückfrage, erneutes Absenden speichert
+    await field(form, "faelligkeit").fill("01.03.2062");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(form.locator('.feld:has([name="faelligkeit"]) .feld-fehler')).toContainText(
+      "mehr als 10 Jahre in der Zukunft",
+    );
+    await expect(field(form, "faelligkeit")).toHaveValue("01.03.2062");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(page.getByRole("row", { name: /01\.03\.2062/ })).toBeVisible();
 
     // Jahresgebühr: Fehler je Feld, dann speichern, dann dasselbe Gebührenjahr erneut
     await field(form, "art").selectOption("annual_fee");

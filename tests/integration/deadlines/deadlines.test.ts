@@ -133,6 +133,54 @@ describe("Fristen", () => {
   });
 });
 
+describe("Unplausibles Fälligkeitsdatum", () => {
+  it("REQ-040: [12, 13] Datum vor 1900 oder über 10 Jahre voraus braucht eine Bestätigung genau dieses Datums", async () => {
+    const { actor, caseId } = await setup();
+    const fern = await createDeadline(
+      actor,
+      caseId,
+      { kind: "response", dueDate: "2062-03-01" },
+      T0,
+    );
+    expect(fern).toEqual({
+      ok: false,
+      felder: {
+        dueDate:
+          "Das Datum 01.03.2062 liegt mehr als 10 Jahre in der Zukunft. Bitte prüfen; wenn es stimmt, erneut „Frist anlegen“ wählen.",
+      },
+      rueckfrage: "2062-03-01",
+    });
+    const alt = await createDeadline(
+      actor,
+      caseId,
+      { kind: "response", dueDate: "0026-03-01" },
+      T0,
+    );
+    expect(alt).toMatchObject({ ok: false, rueckfrage: "0026-03-01" });
+    expect(alt.ok === false && alt.felder.dueDate).toContain("liegt vor 1900");
+    // Bestätigung eines anderen Datums gilt nicht
+    expect(
+      (
+        await createDeadline(
+          actor,
+          caseId,
+          { kind: "response", dueDate: "2063-01-01", bestaetigt: "2062-03-01" },
+          T0,
+        )
+      ).ok,
+    ).toBe(false);
+    expect(await listCaseDeadlines(actor, caseId)).toEqual([]);
+    const ok = await createDeadline(
+      actor,
+      caseId,
+      { kind: "response", dueDate: "2062-03-01", bestaetigt: "2062-03-01" },
+      T0,
+    );
+    expect(ok.ok).toBe(true);
+    expect((await listCaseDeadlines(actor, caseId)).map((d) => d.dueDate)).toEqual(["2062-03-01"]);
+  });
+});
+
 describe("Jahresgebühren", () => {
   it("REQ-041: [1, 6] Jahresgebühr wird mit Jahr, Betrag und Währung gespeichert", async () => {
     const { actor, caseId } = await setup();
