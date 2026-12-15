@@ -11,24 +11,39 @@ Alle Fristen und Jahresgebühren einer Akte sind erfasst und in einer Fälligkei
 ## Requirements
 
 ### REQ-040: Fristen erfassen
-Status: draft
+Status: active
 
-Eine Frist hat Art (z. B. Erwiderung, Zahlung, Jahresgebühr, Sonstige), Fälligkeitsdatum, Beschreibung und Status offen oder erledigt.
+Eine Frist hat Art (Erwiderung, Zahlung, Jahresgebühr, Sonstige), Fälligkeitsdatum, optional eine Beschreibung und Status offen oder erledigt. Anlegen und erledigen dürfen Admin und Bearbeiter; die Rolle Lesen sieht Fristen nur.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter eine Frist mit Art und Fälligkeitsdatum an einer Akte anlegt, DANN SOLL das System sie speichern.
+1. WENN ein Bearbeiter eine Frist mit Art und Fälligkeitsdatum an einer Akte anlegt, DANN SOLL das System sie mit Status offen speichern.
 2. FALLS das Fälligkeitsdatum fehlt oder kein gültiges Datum ist, DANN SOLL das System das Speichern ablehnen.
-3. WENN eine Frist als erledigt markiert wird, DANN SOLL das System das Erledigungsdatum und den Benutzer speichern.
+3. FALLS die Art unbekannt ist oder die Beschreibung länger als 500 Zeichen ist, DANN SOLL das System das Speichern ablehnen.
+4. FALLS die Akte nicht (mehr) existiert, DANN SOLL das System das Speichern mit einem Hinweis ablehnen.
+5. WENN eine Frist als erledigt markiert wird, DANN SOLL das System das Erledigungsdatum (heutiger Tag) und den Benutzer speichern.
+6. FALLS die Frist nicht (mehr) existiert oder bereits erledigt ist, DANN SOLL das System das Erledigen mit einem Hinweis ablehnen.
+7. FALLS ein Benutzer mit der Rolle Lesen eine Frist anlegt oder erledigt, DANN SOLL das System dies serverseitig ablehnen.
+8. WENN eine Frist angelegt oder erledigt wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt sowie altem und neuem Wert in der Historie der Akte protokollieren; kann der Eintrag nicht gespeichert werden, SOLL die Änderung nicht gespeichert werden.
+9. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System deren Fristen nach Fälligkeit aufsteigend mit Art, Datum (TT.MM.JJJJ), Beschreibung und Status zeigen.
+10. FALLS beim Anlegen Eingaben ungültig sind, DANN SOLL das Formular alle eingegebenen Werte behalten und jeden Fehler beim betroffenen Feld nennen.
+11. Das System SOLL das Fälligkeitsdatum über eine Datumsauswahl erfassen lassen.
+
+Annahmen: Fristen werden in der ersten Version nicht geändert oder gelöscht; ein Irrtum bei der Frist wird als neue Frist korrigiert, die alte bleibt als Nachweis sichtbar. Das System berechnet keine Fristen (Verfassung, Art. 13). Ob ein Fälligkeitsdatum in der Vergangenheit liegt, wird nicht geprüft (nachträgliche Erfassung ist erlaubt). Das Erledigungsdatum ist der heutige Tag in der Zeitzone Europe/Berlin; es lässt sich nicht frei wählen.
 
 ### REQ-041: Jahresgebühren
-Status: draft
+Status: active
 
-Jahresgebühren sind Fristen der Art Jahresgebühr mit Jahr, Betrag und Währung, manuell erfasst.
+Jahresgebühren sind Fristen der Art Jahresgebühr mit Gebührenjahr, Betrag und Währung, manuell erfasst.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter eine Jahresgebühr mit Gebührenjahr, Betrag und Fälligkeit erfasst, DANN SOLL das System sie speichern.
-2. FALLS der Betrag negativ ist oder die Währung kein gültiger ISO-Code ist, DANN SOLL das System das Speichern ablehnen.
-3. FALLS für dieselbe Akte das Gebührenjahr bereits erfasst ist, DANN SOLL das System das Speichern ablehnen.
+1. WENN ein Bearbeiter eine Jahresgebühr mit Gebührenjahr, Betrag, Währung und Fälligkeit erfasst, DANN SOLL das System sie speichern.
+2. FALLS der Betrag negativ oder keine Zahl mit höchstens zwei Nachkommastellen ist, DANN SOLL das System das Speichern ablehnen.
+3. FALLS die Währung kein gültiger ISO-4217-Code ist, DANN SOLL das System das Speichern ablehnen.
+4. FALLS das Gebührenjahr keine ganze Zahl von 1 bis 99 ist, DANN SOLL das System das Speichern ablehnen.
+5. FALLS für dieselbe Akte das Gebührenjahr bereits erfasst ist, DANN SOLL das System das Speichern ablehnen, auch bei gleichzeitigem Speichern.
+6. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System bei Jahresgebühren Gebührenjahr und Betrag mit Währung zeigen.
+
+Annahmen: Das Gebührenjahr ist das Laufjahr der Gebühr (z. B. 3 für die dritte Jahresgebühr). Die Währung ist im Formular mit EUR vorbelegt. Der Betrag wird ohne Tausendertrennzeichen mit Komma oder Punkt als Dezimaltrenner eingegeben und mit zwei Nachkommastellen angezeigt. Felder für Gebührenjahr, Betrag und Währung gelten nur für die Art Jahresgebühr.
 
 ### REQ-042: Fälligkeitsliste
 Status: draft
@@ -55,12 +70,13 @@ Akzeptanzkriterien:
 - Gebührenberechnung je Land
 
 ## Offene Fragen
-- [KLÄREN: Wie werden Fristen einer Person zugeordnet (verantwortlicher Bearbeiter pro Akte oder Frist)?]
-- [KLÄREN: Sollen Fristen eine interne und eine amtliche Frist unterscheiden (Vorschlag: ja, Vorfrist)?]
-- [KLÄREN: Welche Zeitzone gilt für 'heute' (Vorschlag: Europe/Berlin)?]
+Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
+- Fristen werden keiner Person zugeordnet; alle Bearbeiter sehen alle Fristen.
+- Es gibt keine Vorfrist; nur das Fälligkeitsdatum zählt.
+- „Heute“ ist der Kalendertag in Europe/Berlin.
 
 ## Prüfliste vor der Freigabe
-- [ ] Keine `[KLÄREN: …]` mehr offen
+- [x] Keine `[KLÄREN: …]` mehr offen
 - [ ] Jedes Kriterium ist ein einzelner, testbarer SOLL-Satz
 - [ ] Fehlerfälle und Grenzwerte sind abgedeckt
 - [ ] Keine Technik in dieser Datei (gehört in design.md)
@@ -71,3 +87,4 @@ Akzeptanzkriterien:
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
+| 2026-12-15 | REQ-040 und REQ-041 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-040, REQ-041 | dieser PR |

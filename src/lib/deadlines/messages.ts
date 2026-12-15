@@ -1,0 +1,17 @@
+// Meldungstexte der Fristen (Art. 14: Deutsch).
+export const MELDUNG_FRISTEN = {
+  artUngueltig: "Bitte die Art wählen: Erwiderung, Zahlung, Jahresgebühr oder Sonstige.",
+  datumFehlt: "Bitte ein Fälligkeitsdatum angeben.",
+  datumUngueltig: "Das Fälligkeitsdatum ist ungültig. Bitte ein gültiges Datum wählen.",
+  beschreibungZuLang: "Die Beschreibung darf höchstens 500 Zeichen lang sein.",
+  jahrUngueltig: "Das Gebührenjahr muss eine ganze Zahl von 1 bis 99 sein.",
+  betragFehlt: "Bitte einen Betrag angeben.",
+  betragNegativ: "Der Betrag darf nicht negativ sein.",
+  betragUngueltig:
+    "Der Betrag ist ungültig. Bitte eine Zahl mit höchstens zwei Nachkommastellen angeben, z. B. 120,50.",
+  waehrungUngueltig: "Bitte einen gültigen Währungscode angeben, z. B. EUR.",
+  jahrVergeben: "Für diese Akte ist dieses Gebührenjahr bereits erfasst.",
+  akteNichtGefunden: "Akte nicht gefunden.",
+  fristNichtGefunden: "Frist nicht gefunden.",
+  schonErledigt: "Diese Frist ist bereits erledigt.",
+} as const;

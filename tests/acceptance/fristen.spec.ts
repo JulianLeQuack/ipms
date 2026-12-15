@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { createUser, uniqueEmail } from "./support/db";
+import { afterAction, field, loginToHome } from "./support/ui";
+
+test.describe("Fristen und Jahresgebühren", () => {
+  test("REQ-040: [1, 5, 9, 10, 11] REQ-041: [1, 5, 6] Frist erfassen, Fehler je Feld mit erhaltenen Eingaben, Jahresgebühr, erledigen", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+    await page.goto("/akten");
+    await page.waitForLoadState("networkidle");
+    const aForm = page.locator("form:has(button:text('Akte anlegen'))");
+    await field(aForm, "titel").fill(`Fristen ${uniqueEmail("f")}`);
+    await afterAction(page, () => aForm.locator('button[type="submit"]').click());
+    await expect(page).toHaveURL(/\/akten\/\d+$/);
+    await page.waitForLoadState("networkidle");
+
+    const form = page.locator("form:has(button:text('Frist anlegen'))");
+    await expect(field(form, "faelligkeit")).toHaveAttribute("type", "date");
+
+    // Fehler stehen beim Feld, die übrigen Eingaben bleiben erhalten
+    await field(form, "beschreibung").fill("Erwiderung auf Bescheid");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(form.locator("#fehler-dueDate")).toHaveText("Bitte ein Fälligkeitsdatum angeben.");
+    await expect(field(form, "beschreibung")).toHaveValue("Erwiderung auf Bescheid");
+
+    await field(form, "faelligkeit").fill("2026-05-04");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(page.getByText("Frist gespeichert.")).toBeVisible();
+    await expect(page.getByText(/04\.05\.2026 Erwiderung: Erwiderung auf Bescheid/)).toBeVisible();
+
+    // Jahresgebühr: Fehler je Feld, dann speichern, dann dasselbe Gebührenjahr erneut
+    await field(form, "art").selectOption("annual_fee");
+    await field(form, "faelligkeit").fill("2026-06-30");
+    await field(form, "gebuehrenjahr").fill("3");
+    await field(form, "betrag").fill("-5");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(form.locator("#fehler-amount")).toHaveText("Der Betrag darf nicht negativ sein.");
+    await expect(field(form, "gebuehrenjahr")).toHaveValue("3");
+    await expect(field(form, "faelligkeit")).toHaveValue("2026-06-30");
+
+    await field(form, "betrag").fill("120,50");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(page.getByText(/Gebührenjahr 3, 120,50\s€/)).toBeVisible();
+
+    await field(form, "art").selectOption("annual_fee");
+    await field(form, "faelligkeit").fill("2027-06-30");
+    await field(form, "gebuehrenjahr").fill("3");
+    await field(form, "betrag").fill("130");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(form.locator("#fehler-feeYear")).toHaveText(
+      "Für diese Akte ist dieses Gebührenjahr bereits erfasst.",
+    );
+
+    // Erledigen
+    await afterAction(page, () =>
+      page.getByRole("button", { name: "Als erledigt markieren" }).first().click(),
+    );
+    await expect(page.getByText(/erledigt am \d{2}\.\d{2}\.\d{4} von /)).toBeVisible();
+  });
+});
