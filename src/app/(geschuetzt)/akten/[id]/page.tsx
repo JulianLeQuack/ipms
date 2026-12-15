@@ -79,6 +79,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
                 ? ` (Gebührenjahr ${f.feeYear}, ${Number(f.amount).toLocaleString("de-DE", { style: "currency", currency: f.currency })})`
                 : ""}
               {" – "}
+              {f.overdue ? <strong>überfällig – </strong> : null}
               {f.status === "done"
                 ? `erledigt am ${formatDate(f.doneDate)} von ${f.doneBy ?? "–"}`
                 : "offen"}

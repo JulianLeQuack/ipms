@@ -46,22 +46,27 @@ Akzeptanzkriterien:
 Annahmen: Das Gebührenjahr ist das Laufjahr der Gebühr (z. B. 3 für die dritte Jahresgebühr). Die Währung ist im Formular mit EUR vorbelegt. Der Betrag wird ohne Tausendertrennzeichen mit Komma oder Punkt als Dezimaltrenner eingegeben und mit zwei Nachkommastellen angezeigt. Felder für Gebührenjahr, Betrag und Währung gelten nur für die Art Jahresgebühr.
 
 ### REQ-042: Fälligkeitsliste
-Status: draft
+Status: active
 
-Eine Liste zeigt offene Fristen aller Akten nach Fälligkeit aufsteigend.
+Eine Liste zeigt offene Fristen aller Akten nach Fälligkeit aufsteigend. Alle angemeldeten Benutzer dürfen sie sehen.
 
 Akzeptanzkriterien:
-1. WENN ein Benutzer die Fälligkeitsliste öffnet, DANN SOLL das System offene Fristen der nächsten 90 Tage und alle überfälligen nach Datum aufsteigend zeigen.
-2. WENN ein Benutzer nach Art, Land oder Akte filtert, DANN SOLL das System nur passende Fristen zeigen.
-3. SOLANGE eine offene Frist überfällig ist, SOLL das System sie in der Liste und an der Akte deutlich als überfällig kennzeichnen.
+1. WENN ein Benutzer die Fälligkeitsliste öffnet, DANN SOLL das System offene Fristen der nächsten 90 Tage (heute eingeschlossen) und alle überfälligen nach Datum aufsteigend zeigen, je mit Akte (interne Nummer, Titel, Land), Art, Datum (TT.MM.JJJJ) und Beschreibung.
+2. WENN ein Benutzer nach Art, Land oder Akte (interne Nummer oder Titel) filtert, DANN SOLL das System nur passende Fristen zeigen.
+3. SOLANGE eine offene Frist überfällig ist (Fälligkeit vor heute), SOLL das System sie in der Liste und an der Akte deutlich als überfällig kennzeichnen.
+4. FALLS keine Frist passt, DANN SOLL das System dies ausdrücklich melden.
+5. FALLS ein Filterwert unbekannt ist, DANN SOLL das System ihn ignorieren.
+6. Erledigte Fristen SOLL das System in der Liste nicht zeigen.
+
+Annahme: „Überfällig“ bedeutet Fälligkeit vor dem heutigen Tag (Europe/Berlin); am Fälligkeitstag ist die Frist noch nicht überfällig.
 
 ### REQ-043: Erinnerungen in der App
-Status: draft
+Status: active
 
 Fristen, die in 14 Tagen oder früher fällig sind, werden nach der Anmeldung hervorgehoben.
 
 Akzeptanzkriterien:
-1. WENN sich ein Benutzer anmeldet, DANN SOLL das System die Anzahl überfälliger und in 14 Tagen fälliger Fristen auf der Startseite zeigen.
+1. WENN sich ein Benutzer anmeldet, DANN SOLL das System die Anzahl überfälliger und in 14 Tagen (heute eingeschlossen) fälliger offener Fristen auf der Startseite zeigen, mit Verweis auf die Fälligkeitsliste.
 2. FALLS keine Fristen anstehen, DANN SOLL das System dies ausdrücklich so anzeigen.
 
 ## Nicht Teil dieses Features
@@ -87,4 +92,5 @@ Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
-| 2026-12-15 | REQ-040 und REQ-041 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-040, REQ-041 | dieser PR |
+| 2026-12-15 | REQ-040 und REQ-041 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-040, REQ-041 | #21 |
+| 2026-12-15 | REQ-042 und REQ-043 präzisiert und freigegeben (Fehlerfälle, Überfälligkeit) | REQ-042, REQ-043 | dieser PR |
