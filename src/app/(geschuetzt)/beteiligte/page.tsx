@@ -39,6 +39,13 @@ export default async function BeteiligtePage({ searchParams }: { searchParams: P
   return (
     <main id="inhalt" tabIndex={-1}>
       <h1>Beteiligte</h1>
+      {darfSchreiben ? (
+        <p>
+          <a href="#neu" className="knopf-link">
+            Neuen Beteiligten anlegen
+          </a>
+        </p>
+      ) : null}
       <form method="get" role="search" className="filterleiste">
         <Feld label="Suche nach Name" name="suche" type="search" defaultValue={suche} />
         <input type="hidden" name="sortierung" value={parameter.sortierung} />
@@ -94,7 +101,7 @@ export default async function BeteiligtePage({ searchParams }: { searchParams: P
       )}
       {darfSchreiben ? (
         <>
-          <h2>Beteiligten anlegen</h2>
+          <h2 id="neu">Beteiligten anlegen</h2>
           <AnlegenFormular laender={countryOptions()} />
         </>
       ) : null}

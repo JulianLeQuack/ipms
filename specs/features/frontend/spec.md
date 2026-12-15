@@ -71,6 +71,14 @@ Akzeptanzkriterien:
 1. Das System SOLL alle Funktionen per Tastatur bedienbar machen und einen Link „Zum Inhalt springen“ bieten.
 2. Das System SOLL auf den Kernseiten bei einer axe-Prüfung keine Verstöße zeigen.
 
+### REQ-138: Kurze Wege zu Anlegen und Abschnitten
+Status: active
+
+Akzeptanzkriterien:
+1. WENN ein Benutzer mit Schreibrecht die Akten- oder Beteiligtenliste öffnet, DANN SOLL das System oben einen Link „Neue Akte anlegen“ bzw. „Neuen Beteiligten anlegen“ zeigen, der zum Formular springt.
+2. FALLS ein Benutzer nur lesen darf, DANN SOLL das System diesen Link nicht zeigen.
+3. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System oben eine Navigation mit Sprungmarken zu den Abschnitten Beteiligte, Fristen, Dokumente und Familie zeigen, mit Schreibrecht zusätzlich zu Status ändern und Daten.
+
 ## Nicht Teil dieses Features
 Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 
@@ -81,3 +89,4 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | 2026-12-15 | Datepicker, Feldfehler, Eingabeerhalt, Fokus | REQ-131, REQ-132 | #25 |
 | 2026-12-15 | Listen seitenweise, sortierbar, Leerzustände der Listen | REQ-134 | #26 |
 | 2026-12-15 | Ladezustand, Warnung bei ungespeicherten Änderungen, Bundle-/Vitals-Budget, axe, Sprunglink | REQ-133, REQ-135, REQ-136 | – |
+| 2026-12-15 | Neu-Anlegen-Link oben, Abschnittsnavigation der Akte | REQ-138 | – |

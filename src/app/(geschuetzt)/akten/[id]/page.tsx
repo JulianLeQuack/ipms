@@ -50,7 +50,15 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
       <p>
         Status: {STATUS_TITEL[akte.status]} (seit {formatDate(akte.statusDate)})
       </p>
-      <h2>Beteiligte</h2>
+      <nav aria-label="Abschnitte dieser Akte" className="abschnittsnavigation">
+        <a href="#beteiligte">Beteiligte</a>
+        <a href="#fristen">Fristen</a>
+        <a href="#dokumente">Dokumente</a>
+        <a href="#familie">Familie</a>
+        {darfSchreiben ? <a href="#status">Status ändern</a> : null}
+        {darfSchreiben ? <a href="#daten">Daten</a> : null}
+      </nav>
+      <h2 id="beteiligte">Beteiligte</h2>
       {beteiligte.length === 0 ? (
         <p>Keine Beteiligten verknüpft.</p>
       ) : (
@@ -70,7 +78,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
           rollen={ROLLE_TITEL}
         />
       ) : null}
-      <h2>Fristen</h2>
+      <h2 id="fristen">Fristen</h2>
       {fristen.length === 0 ? (
         <p>Keine Fristen erfasst.</p>
       ) : (
@@ -95,7 +103,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
         </ul>
       )}
       {darfSchreiben ? <FristFormular akteId={akte.id} arten={ART_TITEL} /> : null}
-      <h2>Dokumente</h2>
+      <h2 id="dokumente">Dokumente</h2>
       {dokumente.length === 0 ? (
         <p>Keine Dokumente vorhanden.</p>
       ) : (
@@ -111,7 +119,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
         </ul>
       )}
       {darfSchreiben ? <DokumentFormular akteId={akte.id} kategorien={KATEGORIE_TITEL} /> : null}
-      <h2>Familie</h2>
+      <h2 id="familie">Familie</h2>
       {familie.length === 0 ? (
         <p>Die Akte gehört keiner Familie an.</p>
       ) : (
@@ -134,9 +142,9 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
       {darfSchreiben ? <FamilieFormular akteId={akte.id} inFamilie={familie.length > 0} /> : null}
       {darfSchreiben ? (
         <>
-          <h2>Status ändern</h2>
+          <h2 id="status">Status ändern</h2>
           <StatusFormular akteId={akte.id} status={akte.status} stati={STATUS_TITEL} />
-          <h2>Daten</h2>
+          <h2 id="daten">Daten</h2>
           <AendernFormular laender={countryOptions()} typen={TYP_TITEL} werte={werte} />
         </>
       ) : (
