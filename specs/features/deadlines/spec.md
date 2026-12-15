@@ -13,7 +13,7 @@ Alle Fristen und Jahresgebühren einer Akte sind erfasst und in einer Fälligkei
 ### REQ-040: Fristen erfassen
 Status: active
 
-Eine Frist hat Art (Erwiderung, Zahlung, Jahresgebühr, Sonstige), Fälligkeitsdatum, optional eine Beschreibung und Status offen oder erledigt. Anlegen und erledigen dürfen Admin und Bearbeiter; die Rolle Lesen sieht Fristen nur.
+Eine Frist hat Art (Erwiderung, Zahlung, Jahresgebühr, Sonstige), Fälligkeitsdatum, optional eine Beschreibung und Status offen, erledigt oder storniert (REQ-044). Anlegen und erledigen dürfen Admin und Bearbeiter; die Rolle Lesen sieht Fristen nur.
 
 Akzeptanzkriterien:
 1. WENN ein Bearbeiter eine Frist mit Art und Fälligkeitsdatum an einer Akte anlegt, DANN SOLL das System sie mit Status offen speichern.
@@ -28,7 +28,7 @@ Akzeptanzkriterien:
 10. FALLS beim Anlegen Eingaben ungültig sind, DANN SOLL das Formular alle eingegebenen Werte behalten und jeden Fehler beim betroffenen Feld nennen.
 11. Das System SOLL das Fälligkeitsdatum über eine Datumsauswahl erfassen lassen.
 
-Annahmen: Fristen werden in der ersten Version nicht geändert oder gelöscht; ein Irrtum bei der Frist wird als neue Frist korrigiert, die alte bleibt als Nachweis sichtbar. Das System berechnet keine Fristen (Verfassung, Art. 13). Ob ein Fälligkeitsdatum in der Vergangenheit liegt, wird nicht geprüft (nachträgliche Erfassung ist erlaubt). Das Erledigungsdatum ist der heutige Tag in der Zeitzone Europe/Berlin; es lässt sich nicht frei wählen.
+Annahmen: Fristen werden nicht geändert oder gelöscht; ein Irrtum wird korrigiert, indem die falsche Frist mit Grund storniert (REQ-044) und eine neue angelegt wird; die stornierte bleibt als Nachweis sichtbar. Das System berechnet keine Fristen (Verfassung, Art. 13). Ob ein Fälligkeitsdatum in der Vergangenheit liegt, wird nicht geprüft (nachträgliche Erfassung ist erlaubt). Das Erledigungsdatum ist der heutige Tag in der Zeitzone Europe/Berlin; es lässt sich nicht frei wählen.
 
 ### REQ-041: Jahresgebühren
 Status: active
@@ -40,7 +40,7 @@ Akzeptanzkriterien:
 2. FALLS der Betrag negativ oder keine Zahl mit höchstens zwei Nachkommastellen ist, DANN SOLL das System das Speichern ablehnen.
 3. FALLS die Währung kein gültiger ISO-4217-Code ist, DANN SOLL das System das Speichern ablehnen.
 4. FALLS das Gebührenjahr keine ganze Zahl von 1 bis 99 ist, DANN SOLL das System das Speichern ablehnen.
-5. FALLS für dieselbe Akte das Gebührenjahr bereits erfasst ist, DANN SOLL das System das Speichern ablehnen, auch bei gleichzeitigem Speichern.
+5. FALLS für dieselbe Akte das Gebührenjahr bereits erfasst und nicht storniert ist, DANN SOLL das System das Speichern ablehnen, auch bei gleichzeitigem Speichern.
 6. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System bei Jahresgebühren Gebührenjahr und Betrag mit Währung zeigen.
 
 Annahmen: Das Gebührenjahr ist das Laufjahr der Gebühr (z. B. 3 für die dritte Jahresgebühr). Die Währung ist im Formular mit EUR vorbelegt. Der Betrag wird ohne Tausendertrennzeichen mit Komma oder Punkt als Dezimaltrenner eingegeben und mit zwei Nachkommastellen angezeigt. Felder für Gebührenjahr, Betrag und Währung gelten nur für die Art Jahresgebühr.
@@ -72,6 +72,24 @@ Akzeptanzkriterien:
 3. Die Startseite SOLL die Zahlen als getrennte Kennzahlen zeigen: überfällig, in den nächsten 14 Tagen fällig und offen in den nächsten 90 Tagen, jede mit Verweis auf die Fälligkeitsliste.
 4. Die Startseite SOLL die nächsten höchstens fünf offenen Fristen (überfällige zuerst, überfällige gekennzeichnet) mit Datum, Art und Akte als Verweis auf den Reiter Fristen der Akte zeigen.
 
+### REQ-044: Fristen stornieren
+Status: active
+
+Eine falsch erfasste Frist darf nicht als „erledigt“ markiert werden müssen, weil das den Nachweis verfälscht. Sie wird mit Pflichtgrund storniert und bleibt an der Akte sichtbar. Stornieren dürfen Admin und Bearbeiter.
+
+Akzeptanzkriterien:
+1. WENN ein Bearbeiter eine offene Frist mit einem Grund storniert, DANN SOLL das System sie mit Status storniert, Stornodatum (heutiger Tag), Benutzer und Grund speichern.
+2. FALLS der Grund fehlt, nur aus Leerzeichen besteht oder länger als 500 Zeichen ist, DANN SOLL das System das Stornieren ablehnen und den Fehler beim Feld Grund nennen.
+3. FALLS die Frist nicht (mehr) existiert, bereits erledigt oder bereits storniert ist, DANN SOLL das System das Stornieren mit einem Hinweis ablehnen.
+4. FALLS ein Benutzer mit der Rolle Lesen eine Frist storniert, DANN SOLL das System dies serverseitig ablehnen.
+5. WENN eine Frist storniert wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt sowie altem und neuem Wert (Status, Storniert am, Storniert von, Grund) in der Historie der Akte protokollieren; kann der Eintrag nicht gespeichert werden, SOLL die Frist offen bleiben.
+6. Stornierte Fristen SOLL das System weder in der Fälligkeitsliste noch in den Zahlen und nächsten Fristen der Startseite zeigen.
+7. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System stornierte Fristen mit der Kennzeichnung „storniert“, Datum, Benutzer und Grund zeigen.
+8. WENN eine Jahresgebühr storniert ist, DANN SOLL das System dasselbe Gebührenjahr für diese Akte wieder annehmen.
+9. WENN ein Bearbeiter an der Akte „Stornieren“ wählt, DANN SOLL das System vor dem Speichern nach dem Grund fragen; Abbrechen ändert nichts.
+
+Annahme: Eine stornierte Frist lässt sich nicht wieder öffnen; bei einem Irrtum wird sie neu angelegt.
+
 ## Nicht Teil dieses Features
 - E-Mail-Erinnerungen
 - Automatische Fristberechnung aus Anmeldedaten oder Ländergesetzen
@@ -98,3 +116,4 @@ Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
 | 2026-12-15 | REQ-040 und REQ-041 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-040, REQ-041 | #21 |
 | 2026-12-15 | REQ-042 und REQ-043 präzisiert und freigegeben (Fehlerfälle, Überfälligkeit) | REQ-042, REQ-043 | dieser PR |
 | 2026-12-15 | Erledigen direkt in der Fälligkeitsliste; Startseite mit Kennzahlen und nächsten Fristen | REQ-042, REQ-043 | – |
+| 2026-12-15 | Fristen mit Pflichtgrund stornieren; stornierte Jahresgebühr gibt das Gebührenjahr frei | REQ-040, REQ-041, REQ-044 | – |

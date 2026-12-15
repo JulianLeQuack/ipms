@@ -14,4 +14,7 @@ export const MELDUNG_FRISTEN = {
   akteNichtGefunden: "Akte nicht gefunden.",
   fristNichtGefunden: "Frist nicht gefunden.",
   schonErledigt: "Diese Frist ist bereits erledigt.",
+  schonStorniert: "Diese Frist ist bereits storniert.",
+  grundFehlt: "Bitte einen Grund für das Stornieren angeben.",
+  grundZuLang: "Der Grund darf höchstens 500 Zeichen lang sein.",
 } as const;

@@ -897,3 +897,20 @@ ul.aenderungen {
 .kennzahl-warnung {
   border-left-color: var(--farbe-warnung);
 }
+
+/* Zeilenaktionen, z. B. Erledigen und Stornieren einer Frist (REQ-044) */
+.zeilen-aktionen {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--abstand-2);
+  align-items: flex-start;
+}
+tr.storniert td {
+  color: var(--farbe-text-gedaempft);
+}
+tr.storniert td:first-child .mono {
+  text-decoration: line-through;
+}
+.storno .feld {
+  min-width: 16rem;
+}

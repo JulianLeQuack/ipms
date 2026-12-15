@@ -6,7 +6,13 @@ import { Auswahl, Feld } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
 import { Bestaetigung } from "@/components/ui/bestaetigung";
 import { Meldung } from "@/components/ui/meldung";
-import { fristAnlegen, fristErledigen, type FristZustand } from "./fristen-actions";
+import {
+  fristAnlegen,
+  fristErledigen,
+  fristStornieren,
+  type FristZustand,
+  type StornoZustand,
+} from "./fristen-actions";
 
 type Titel = Record<string, string>;
 
@@ -106,6 +112,44 @@ export function ErledigenFormular({ akteId, fristId }: { akteId: number; fristId
         pending={pending}
         gefahr={false}
       />
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
+    </form>
+  );
+}
+
+/** Stornieren mit Pflichtgrund: erst nach Klick erscheint das Feld Grund (REQ-044, 2, 9). */
+export function StornierenFormular({ akteId, fristId }: { akteId: number; fristId: number }) {
+  const [state, formAction, pending] = useActionState<StornoZustand, FormData>(fristStornieren, {});
+  const [offen, setOffen] = useState(false);
+  const ref = useFehlerFokus(state);
+  if (!offen) {
+    return (
+      <button type="button" className="knopf-sekundaer" onClick={() => setOffen(true)}>
+        Stornieren
+      </button>
+    );
+  }
+  return (
+    <form action={formAction} ref={ref} noValidate className="storno">
+      <input type="hidden" name="akteId" value={akteId} />
+      <input type="hidden" name="fristId" value={fristId} />
+      <span className="rueckfrage" role="group" aria-label="Frist stornieren">
+        <Feld
+          label="Grund für das Stornieren"
+          name="grund"
+          type="text"
+          maxLength={500}
+          defaultValue={state.grund ?? ""}
+          fehler={state.felder?.grund}
+          autoFocus
+        />
+        <button type="submit" className="knopf-gefahr" disabled={pending}>
+          Stornieren bestätigen
+        </button>{" "}
+        <button type="button" className="knopf-sekundaer" onClick={() => setOffen(false)}>
+          Abbrechen
+        </button>
+      </span>
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );

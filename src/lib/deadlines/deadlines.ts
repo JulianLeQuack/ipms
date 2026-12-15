@@ -36,9 +36,12 @@ export type Deadline = {
   kind: DeadlineKind;
   dueDate: string;
   description: string;
-  status: "open" | "done";
+  status: "open" | "done" | "cancelled";
   doneDate: string | null;
   doneBy: string | null;
+  cancelledDate: string | null;
+  cancelledBy: string | null;
+  cancelReason: string | null;
   feeYear: number | null;
   amount: string | null;
   currency: string | null;
@@ -54,6 +57,12 @@ export type DueFilter = { kind: DeadlineKind | null; country: string | null; tex
 export type CreateResult =
   { ok: true; id: number } | { ok: false; felder: FieldErrors; allgemein?: string };
 export type CompleteResult = { ok: true; id: number } | { ok: false; fehler: string };
+export type CancelResult =
+  | { ok: true; id: number }
+  | { ok: false; fehler: string }
+  | { ok: false; felder: { grund: string } };
+
+const GRUND_MAX = 500;
 
 const MAX_ID = 2_147_483_647;
 const parseId = (id: unknown): number | null =>
@@ -111,7 +120,8 @@ export async function createDeadline(
     const ins = await client.query<{ id: number }>(
       `INSERT INTO deadlines (case_id, kind, due_date, description, fee_year, amount, currency)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (case_id, fee_year) WHERE kind = 'annual_fee' DO NOTHING
+       ON CONFLICT (case_id, fee_year) WHERE kind = 'annual_fee' AND status <> 'cancelled'
+       DO NOTHING
        RETURNING id`,
       [
         cid,
@@ -168,6 +178,7 @@ export async function completeDeadline(
     const r = rows[0];
     if (!r) return { ok: false, fehler: M.fristNichtGefunden };
     if (r.status === "done") return { ok: false, fehler: M.schonErledigt };
+    if (r.status === "cancelled") return { ok: false, fehler: M.schonStorniert };
     await client.query(
       "UPDATE deadlines SET status = 'done', done_date = $2, done_by = $3 WHERE id = $1",
       [id, today, actor.id],
@@ -196,6 +207,72 @@ export async function completeDeadline(
   });
 }
 
+/**
+ * Frist mit Pflichtgrund stornieren; Datum ist der heutige Tag in Berlin (REQ-044, 1 bis 5).
+ * Stornierte Fristen fallen aus Fälligkeitsliste und Zahlen, weil diese nur offene zählen.
+ */
+export async function cancelDeadline(
+  actor: SessionUser,
+  deadlineId: unknown,
+  input: Record<string, unknown>,
+  now: Date = new Date(),
+): Promise<CancelResult> {
+  requireWriter(actor);
+  const grund = typeof input.grund === "string" ? input.grund.trim() : "";
+  if (grund === "") return { ok: false, felder: { grund: M.grundFehlt } };
+  if ([...grund].length > GRUND_MAX) return { ok: false, felder: { grund: M.grundZuLang } };
+  const id = parseId(deadlineId);
+  if (id === null) return { ok: false, fehler: M.fristNichtGefunden };
+  const today = berlinToday(now);
+  return withTransaction(async (client): Promise<CancelResult> => {
+    const { rows } = await client.query<{
+      case_id: number;
+      kind: DeadlineKind;
+      due_date: string;
+      status: string;
+      internal_number: string;
+    }>(
+      `SELECT d.case_id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS due_date, d.status,
+              c.internal_number
+       FROM deadlines d JOIN cases c ON c.id = d.case_id
+       WHERE d.id = $1 FOR UPDATE OF d`,
+      [id],
+    );
+    const r = rows[0];
+    if (!r) return { ok: false, fehler: M.fristNichtGefunden };
+    if (r.status === "done") return { ok: false, fehler: M.schonErledigt };
+    if (r.status === "cancelled") return { ok: false, fehler: M.schonStorniert };
+    await client.query(
+      `UPDATE deadlines SET status = 'cancelled', cancelled_date = $2, cancelled_by = $3,
+              cancel_reason = $4
+       WHERE id = $1`,
+      [id, today, actor.id, grund],
+    );
+    await recordChange(
+      client,
+      {
+        actor: actorFromUser(actor),
+        object: { type: "deadline", id },
+        objectLabel: `${r.internal_number} ${ART_TITEL[r.kind]} ${formatDate(r.due_date)}`,
+        parent: { type: "case", id: r.case_id },
+        before: { Status: "offen", "Storniert am": null, "Storniert von": null, Grund: null },
+        after: {
+          Status: "storniert",
+          "Storniert am": formatDate(today),
+          "Storniert von": actor.email,
+          Grund: grund,
+        },
+      },
+      now,
+    );
+    return { ok: true, id };
+  }, "cancelDeadline").catch((error: unknown): CancelResult => {
+    if (error instanceof AuditWriteError)
+      return { ok: false, fehler: MELDUNG_AUDIT.nichtProtokolliert };
+    throw error;
+  });
+}
+
 /** Fristen einer Akte, nach Fälligkeit aufsteigend (REQ-040, 9; REQ-041, 6). */
 export async function listCaseDeadlines(
   actor: SessionUser,
@@ -209,9 +286,12 @@ export async function listCaseDeadlines(
     const { rows } = await client.query<Deadline>(
       `SELECT d.id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS "dueDate", d.description, d.status,
               to_char(d.done_date, 'YYYY-MM-DD') AS "doneDate", u.email AS "doneBy",
+              to_char(d.cancelled_date, 'YYYY-MM-DD') AS "cancelledDate",
+              s.email AS "cancelledBy", d.cancel_reason AS "cancelReason",
               d.fee_year AS "feeYear", d.amount::text AS amount, d.currency,
               (d.status = 'open' AND d.due_date < $2::date) AS overdue
        FROM deadlines d LEFT JOIN users u ON u.id = d.done_by
+            LEFT JOIN users s ON s.id = d.cancelled_by
        WHERE d.case_id = $1
        ORDER BY d.due_date, d.id`,
       [id, berlinToday(now)],
@@ -242,7 +322,8 @@ export async function listDueDeadlines(
   return withTransaction(async (client) => {
     const { rows } = await client.query<DueDeadline>(
       `SELECT d.id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS "dueDate", d.description, d.status,
-              NULL AS "doneDate", NULL AS "doneBy", d.fee_year AS "feeYear",
+              NULL AS "doneDate", NULL AS "doneBy", NULL AS "cancelledDate",
+              NULL AS "cancelledBy", NULL AS "cancelReason", d.fee_year AS "feeYear",
               d.amount::text AS amount, d.currency, (d.due_date < $1::date) AS overdue,
               c.id AS "caseId", c.internal_number AS "internalNumber", c.title, c.country
        FROM deadlines d JOIN cases c ON c.id = d.case_id
@@ -292,7 +373,8 @@ export async function listDueDeadlinesPage(
     const info = seitenInfo(gesamt, parseSeite(anfrage.seite));
     const { rows } = await client.query<DueDeadline>(
       `SELECT d.id, d.kind, to_char(d.due_date, 'YYYY-MM-DD') AS "dueDate", d.description, d.status,
-              NULL AS "doneDate", NULL AS "doneBy", d.fee_year AS "feeYear",
+              NULL AS "doneDate", NULL AS "doneBy", NULL AS "cancelledDate",
+              NULL AS "cancelledBy", NULL AS "cancelReason", d.fee_year AS "feeYear",
               d.amount::text AS amount, d.currency, (d.due_date < $1::date) AS overdue,
               c.id AS "caseId", c.internal_number AS "internalNumber", c.title, c.country
        FROM deadlines d JOIN cases c ON c.id = d.case_id
