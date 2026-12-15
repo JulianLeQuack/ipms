@@ -33,6 +33,8 @@ Akzeptanzkriterien:
 2. Das System SOLL das Image ohne Zugangsdaten, ohne lokale Konfigurationsdatei und ohne Entwicklungsabhängigkeiten ausliefern.
 3. Das System SOLL Anwendung und Datenbank im Compose-Betrieb nur an der lokalen Adresse 127.0.0.1 des Rechners erreichbar machen.
 4. FALLS die Anwendung im Container nicht antwortet, DANN SOLL das System den Container als nicht gesund melden.
+5. Das System SOLL das Image und das Build-Artefakt ohne hochgeladene Dokumente oder andere Nutzdaten, ohne Quellcode und ohne Tests ausliefern.
+6. Das System SOLL jede Antwort mit Schutz-Headern ausliefern: keine Angabe des eingesetzten Frameworks, kein Erraten von Inhaltstypen durch den Browser, Referrer nur innerhalb der Anwendung, keine Browserfunktionen wie Kamera, Mikrofon oder Standort, Formularziele und Basisadresse nur die eigene Anwendung, keine eingebetteten Plugins.
 
 ## Nicht Teil dieses Features
 - Kubernetes (siehe ADR 0004, vorgemerkt: Image, Migrationen als Job, Secrets)
@@ -54,3 +56,4 @@ Keine.
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-11 | Entwurf und Freigabe | REQ-100, REQ-101 | #10 |
+| 2026-12-15 | Kein Projektverzeichnis und keine Dokumente im Image, Schutz-Header | REQ-101, BUG-4 | – |

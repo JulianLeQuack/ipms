@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { createUser } from "./support/db";
 import { BASE_URL } from "./support/env";
@@ -122,4 +124,37 @@ test.describe("GET /api/sitzung und Cookie", () => {
     expect(response.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(response.headers()["x-frame-options"]).toBe("DENY");
   });
+
+  test("REQ-101: jede Antwort sendet Schutz-Header und verrät das Framework nicht", async ({
+    page,
+  }) => {
+    for (const pfad of ["/anmeldung", "/api/sitzung"]) {
+      const h = (await page.request.get(pfad)).headers();
+      expect(h["x-powered-by"]).toBeUndefined();
+      expect(h["x-content-type-options"]).toBe("nosniff");
+      expect(h["referrer-policy"]).toBe("same-origin");
+      expect(h["permissions-policy"]).toContain("camera=()");
+      const csp = h["content-security-policy"] ?? "";
+      for (const d of [
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
+      ]) {
+        expect(csp).toContain(d);
+      }
+    }
+  });
+});
+
+test("BUG-4: Build-Artefakt enthält weder Quellcode, Tests noch lokale Daten", () => {
+  // Läuft nach dem Build des Webservers (playwright.config.ts).
+  const standalone = path.resolve(".next/standalone");
+  expect(existsSync(path.join(standalone, "server.js"))).toBe(true);
+  // Eine lokale .env kopiert Next.js bewusst mit; aus dem Image hält sie .dockerignore fern (REQ-101, 2).
+  for (const name of ["src", "tests", "specs", "data"]) {
+    expect(existsSync(path.join(standalone, name)), name).toBe(false);
+  }
+  // Migrationen bleiben im Artefakt (REQ-100).
+  expect(existsSync(path.join(standalone, "db/migrations"))).toBe(true);
 });
