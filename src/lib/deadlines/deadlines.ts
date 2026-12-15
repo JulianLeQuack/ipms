@@ -8,7 +8,7 @@ import {
   type SessionUser,
 } from "../auth/roles";
 import { berlinToday } from "../cases/cases";
-import { isCountryCode } from "../parties/countries";
+import { isOfficeCode } from "../cases/offices";
 import { escapeLike } from "../parties/validation";
 import { formatDate } from "../cases/validation";
 import { withTransaction } from "../db/pool";
@@ -226,7 +226,7 @@ export function parseDueFilter(raw: Record<string, unknown>): DueFilter {
   const country = str(raw.country).toUpperCase();
   return {
     kind: isDeadlineKind(raw.kind) ? raw.kind : null,
-    country: isCountryCode(country) ? country : null,
+    country: isOfficeCode(country) ? country : null,
     text: str(raw.case),
   };
 }

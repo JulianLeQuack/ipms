@@ -5,6 +5,7 @@ import { Datumsfeld } from "@/components/ui/datumsfeld";
 import { Auswahl, Feld } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
 import { Bestaetigung } from "@/components/ui/bestaetigung";
+import { LandOptionen } from "@/components/ui/land-optionen";
 import { Meldung } from "@/components/ui/meldung";
 import { MELDUNG_AKTEN as M } from "@/lib/cases/messages";
 import type { CaseFieldErrors } from "@/lib/cases/validation";
@@ -19,7 +20,7 @@ import {
   type AktenZustand,
 } from "./actions";
 
-type Option = { code: string; name: string };
+type Option = { code: string; name: string; gruppe?: string };
 type Werte = {
   id?: number;
   type?: string;
@@ -69,17 +70,13 @@ function Felder({
         fehler={felder.title}
       />
       <Auswahl
-        label="Land"
+        label="Land/Amt"
         name="land"
         key={`land-${werte.country}`}
         defaultValue={werte.country ?? "DE"}
         fehler={felder.country}
       >
-        {laender.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.name}
-          </option>
-        ))}
+        <LandOptionen optionen={laender} />
       </Auswahl>
       <Feld
         label="Amtliches Aktenzeichen (optional)"

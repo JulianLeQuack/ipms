@@ -3,7 +3,7 @@ export const MELDUNG_AKTEN = {
   typUngueltig: "Bitte den Typ wählen: Patent, Marke, Gebrauchsmuster oder Design.",
   titelLeer: "Bitte einen Titel angeben.",
   titelZuLang: "Der Titel darf höchstens 300 Zeichen lang sein.",
-  landUngueltig: "Bitte ein gültiges Land wählen.",
+  landUngueltig: "Bitte ein gültiges Land oder Amt wählen.",
   aktenzeichenZuLang: "Das Aktenzeichen darf höchstens 100 Zeichen lang sein.",
   anmeldedatumUngueltig:
     "Das Anmeldedatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.",

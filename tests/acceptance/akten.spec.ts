@@ -65,6 +65,30 @@ test.describe("Akten", () => {
     await expect(page.getByRole("button", { name: "Akte anlegen" })).toHaveCount(0);
   });
 
+  test("REQ-035: [1, 2, 3, 4] Akte beim Europäischen Patentamt anlegen, anzeigen und filtern", async ({
+    page,
+  }) => {
+    const bearbeiter = await createUser({ role: "bearbeiter" });
+    const titel = `Europa ${uniqueEmail("e")}`;
+    await loginToHome(page, bearbeiter.email, bearbeiter.password);
+    await page.goto("/akten");
+    await page.waitForLoadState("networkidle");
+    const form = anlegenForm(page);
+    await expect(form.locator('[name="land"] optgroup').first()).toHaveAttribute("label", "Ämter");
+    await field(form, "titel").fill(titel);
+    await field(form, "land").selectOption("EP");
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(page).toHaveURL(/\/akten\/\d+$/);
+    await expect(page.locator(".seitenkopf")).toContainText("Europäisches Patentamt");
+
+    await page.goto("/akten?land=EP");
+    await expect(
+      page.getByRole("row", { name: new RegExp(`${titel}.*Europäisches Patentamt`) }),
+    ).toBeVisible();
+    await page.goto("/akten?land=WO");
+    await expect(page.getByRole("row", { name: new RegExp(titel) })).toHaveCount(0);
+  });
+
   test("REQ-030: [2, 3] ungültige Eingaben zeigen eine Meldung und speichern nichts", async ({
     page,
   }) => {

@@ -6,7 +6,8 @@ import { ROLLEN_ALLE, ROLLEN_BEARBEITEN, authorize } from "@/lib/auth/roles";
 import { formatDate } from "@/lib/cases/validation";
 import { listDueDeadlinesPage, parseDueFilter } from "@/lib/deadlines/deadlines";
 import { ART_TITEL } from "@/lib/deadlines/validation";
-import { countryName, countryOptions } from "@/lib/parties/countries";
+import { LandOptionen } from "@/components/ui/land-optionen";
+import { officeName, officeOptions } from "@/lib/cases/offices";
 import { requireRole } from "../../_auth/require-role";
 import { ErledigenFormular } from "../akten/fristen-forms";
 
@@ -55,13 +56,9 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
             </option>
           ))}
         </Auswahl>
-        <Auswahl label="Land" name="land" defaultValue={filter.country ?? ""}>
+        <Auswahl label="Land/Amt" name="land" defaultValue={filter.country ?? ""}>
           <option value="">alle</option>
-          {countryOptions().map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.name}
-            </option>
-          ))}
+          <LandOptionen optionen={officeOptions()} />
         </Auswahl>
         <Feld
           label="Akte (Nummer oder Titel)"
@@ -92,7 +89,7 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
                   {kopf("faellig", "Fällig am")}
                   {kopf("art", "Art")}
                   {kopf("akte", "Akte")}
-                  {kopf("land", "Land")}
+                  {kopf("land", "Land/Amt")}
                   <th scope="col">Beschreibung</th>
                   {darfSchreiben ? <th scope="col">Aktion</th> : null}
                 </tr>
@@ -116,7 +113,7 @@ export default async function FristenPage({ searchParams }: { searchParams: Prom
                         <span className="mono">{f.internalNumber}</span> {f.title}
                       </Link>
                     </td>
-                    <td>{countryName(f.country)}</td>
+                    <td>{officeName(f.country)}</td>
                     <td>{f.description}</td>
                     {darfSchreiben ? (
                       <td>
