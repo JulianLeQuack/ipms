@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createUser, uniqueEmail } from "./support/db";
 import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
 
-test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, Fehler je Feld, herunterladen, löschen", async ({
+test("REQ-050: [1, 2, 3, 6, 10, 11] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, Fehler je Feld, herunterladen, löschen", async ({
   page,
   browser,
 }) => {
@@ -40,7 +40,18 @@ test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, 
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.7"),
   });
+  // REQ-050: [10] leerer Titel wird aus dem Dateinamen vorbelegt, ein eingegebener bleibt
+  await expect(field(form, "titel")).toHaveValue("a");
+  await field(form, "datei").setInputFiles({
+    name: "b.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7"),
+  });
+  await expect(field(form, "titel")).toHaveValue("a");
+  await field(form, "titel").fill("");
   await absenden();
+  // REQ-050: [11] Hinweis, die Datei erneut zu wählen
+  await expect(form.getByText("bitte die Datei erneut wählen")).toBeVisible();
   await expect(form.locator('.feld:has([name="titel"]) .feld-fehler')).toHaveText(
     "Bitte einen Titel angeben.",
   );
