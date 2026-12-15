@@ -7,6 +7,7 @@ Eine lokal betriebene KI unterstützt das Team bei formalen Prüfungen, der Such
 - Als Bearbeiter möchte ich ein Patent formal gegen die aktuellen Gesetze prüfen lassen, um Mängel vor der Einreichung zu finden.
 - Als Benutzer möchte ich Informationen in Akten und Dokumenten per Frage finden, mit Quellenangabe.
 - Als Bearbeiter möchte ich Entwürfe für E-Mails an Ämter erhalten, die ich prüfe und selbst freigebe.
+- Als Bearbeiter möchte ich aus E-Mails von Mandanten Aktenvorschläge erhalten, Amtsbescheide auswerten lassen und Dokumente automatisch einordnen lassen.
 - Als Admin möchte ich die KI auf normaler Hardware betreiben und Gesetzesdaten aktuell halten.
 
 ## Requirements
@@ -121,13 +122,67 @@ Akzeptanzkriterien:
 3. FALLS ein Dokument Text enthält, der die KI zu Aktionen anweisen will (Prompt-Injection), DANN SOLL das System keine Aktion ausführen, die der Benutzer nicht ausdrücklich bestätigt hat.
 4. Das System SOLL Modelle nur aus einem vom Admin bereitgestellten, lokalen Speicher laden und dabei die Prüfsumme gegen die hinterlegte vergleichen.
 
+### REQ-120: Aktenanlage aus Mandanten-E-Mails
+Status: draft
+
+Aus einer eingegangenen E-Mail samt Anhängen entsteht ein Vorschlag für eine neue Akte oder eine Ergänzung einer bestehenden.
+
+Akzeptanzkriterien:
+1. WENN ein Bearbeiter eine E-Mail (Datei) in den Eingang des Systems legt, DANN SOLL das System einen Vorschlag mit Schutzrechtsart, Titel, Beteiligten, Aktenzeichen und Fristhinweisen erzeugen, je mit Fundstelle in der E-Mail oder im Anhang.
+2. WENN eine passende bestehende Akte oder ein passender Beteiligter gefunden wird, DANN SOLL das System diese vorschlagen, statt Duplikate anzulegen.
+3. Das System SOLL keine Akte, keinen Beteiligten und keine Frist ohne ausdrückliche Bestätigung eines Bearbeiters anlegen (REQ-115); die Anhänge werden erst dann als Dokumente der Akte gespeichert.
+4. FALLS die E-Mail keine erkennbaren Angaben zu einem Schutzrecht enthält, DANN SOLL das System dies melden und keinen Vorschlag erzeugen.
+5. FALLS Angaben widersprüchlich oder unsicher sind, DANN SOLL das System sie als unsicher markieren, statt zu raten.
+
+### REQ-121: Amtsbescheide auswerten und Fristen vorschlagen
+Status: draft
+
+Akzeptanzkriterien:
+1. WENN ein Bearbeiter einen Amtsbescheid (Dokument) auswerten lässt, DANN SOLL das System Art des Bescheids, Aktenzeichen, Zustelldatum, genannte Frist und Rechtsgrundlage mit Fundstelle im Dokument als Vorschlag liefern.
+2. Das System SOLL Fristen nur als Vorschlag mit Herleitung anbieten; eine Frist entsteht erst durch Bestätigung und wird vom Fristenmodul gespeichert (Verfassung, Artikel 13).
+3. FALLS der Bescheid keiner Akte zugeordnet werden kann, DANN SOLL das System die Zuordnung dem Bearbeiter überlassen.
+4. FALLS das Dokument nicht lesbar ist, DANN SOLL das System die Auswertung ablehnen und den Grund nennen.
+
+### REQ-122: Dokumente automatisch einordnen
+Status: draft
+
+Akzeptanzkriterien:
+1. WENN ein Dokument hochgeladen wird, DANN SOLL das System Kategorie und Titel vorschlagen.
+2. Der Benutzer SOLL den Vorschlag vor dem Speichern ändern oder verwerfen können.
+3. FALLS keine Kategorie sicher erkannt wird, DANN SOLL das System keinen Vorschlag machen und die Eingabe dem Benutzer überlassen.
+
+### REQ-123: Aktenzusammenfassung und Verlauf
+Status: draft
+
+Akzeptanzkriterien:
+1. WENN ein Benutzer eine Zusammenfassung einer Akte anfordert, DANN SOLL das System Stand, offene Fristen, Beteiligte und letzte Ereignisse mit Quellenangabe zusammenfassen.
+2. Das System SOLL Fristen und Daten aus den gespeicherten Daten übernehmen, nicht aus Modellformulierungen.
+3. FALLS die Akte keine Inhalte hat, DANN SOLL das System dies melden.
+
+### REQ-124: Dubletten und Familienzuordnung vorschlagen
+Status: draft
+
+Akzeptanzkriterien:
+1. WENN ein Bearbeiter eine Akte oder einen Beteiligten anlegt, DANN SOLL das System mögliche Dubletten und mögliche Familienzugehörigkeit (zum Beispiel über Prioritätsangaben) mit Begründung vorschlagen.
+2. Das System SOLL nichts zusammenführen oder zuordnen ohne Bestätigung (REQ-115).
+3. FALLS der Benutzer einen Vorschlag verwirft, DANN SOLL das System ihn für diese Akte nicht erneut vorschlagen.
+
+### REQ-125: Textbausteine und Übersetzungshilfe
+Status: draft
+
+Akzeptanzkriterien:
+1. WENN ein Bearbeiter für einen Amtsvorgang ein Schreiben anfordert, DANN SOLL das System einen Entwurf aus den vom Admin gepflegten Vorlagen und den Aktendaten erzeugen (REQ-114).
+2. WENN ein Bearbeiter eine Übersetzung eines Amtsschreibens in Deutsch anfordert, DANN SOLL das System sie als maschinelle Übersetzung ohne Rechtswirkung kennzeichnen.
+3. FALLS die Sprache nicht unterstützt wird, DANN SOLL das System dies melden.
+
 ## Bedrohungsbetrachtung
-Hauptrisiken: Abfluss vertraulicher Schutzrechtsdaten (daher REQ-110), falsche oder erfundene Rechtsaussagen (REQ-111, REQ-113, REQ-117), Umgehung der Rechte über die KI-Suche (REQ-112 Kriterium 2), eingeschleuste Anweisungen in Dokumenten (REQ-119), manipulierte Modelldateien (REQ-119 Kriterium 4).
+Hauptrisiken: Fehlzuordnung bei automatischer Erkennung (REQ-120 bis REQ-124, deshalb nur Vorschläge), Abfluss vertraulicher Schutzrechtsdaten (daher REQ-110), falsche oder erfundene Rechtsaussagen (REQ-111, REQ-113, REQ-117), Umgehung der Rechte über die KI-Suche (REQ-112 Kriterium 2), eingeschleuste Anweisungen in Dokumenten (REQ-119), manipulierte Modelldateien (REQ-119 Kriterium 4).
 
 ## Außerhalb des Umfangs
-Automatischer Versand ohne Bestätigung, Rechtsberatung, Berechnung von Fristen durch die KI, Anbindung an Cloud-Modelle, Training oder Feintuning mit Mandantendaten.
+Automatisches Anlegen von Akten, Beteiligten oder Fristen ohne Bestätigung, automatischer Versand, Rechtsberatung, Berechnung von Fristen durch die KI, Anbindung an Cloud-Modelle, Training oder Feintuning mit Mandantendaten.
 
 ## Offene Fragen
 - [KLÄREN: Soll der E-Mail-Versand aus dem System erfolgen oder nur ein Entwurf zur Übernahme in das Mailprogramm? Produkt schließt Versand von Erinnerungen bisher aus.]
 - [KLÄREN: Welche Gesetze und Verfahrensordnungen (nur DE oder auch EPÜ/PCT) müssen zum Start abgedeckt sein?]
+- [KLÄREN: Wie kommen Mandanten-E-Mails in das System (Datei ablegen, Weiterleitung an Postfach, Postfachanbindung)? Produkt schließt E-Mail-Anbindung bisher aus, REQ-120 gilt zunächst nur für abgelegte Dateien.]
 - [KLÄREN: Reale Hardware des Zielbetriebs für REQ-118.]
