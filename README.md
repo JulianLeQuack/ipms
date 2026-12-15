@@ -17,7 +17,7 @@ Der einfachste Weg: Anwendung und Datenbank laufen in Containern, Node.js und Po
    ```
 4. http://localhost:3000/anmeldung öffnen und mit der Admin-E-Mail und dem Startpasswort anmelden. Das Passwort muss bei der ersten Anmeldung geändert werden.
 
-Beenden mit `make down` (die Daten bleiben erhalten). Logs: `docker compose logs app`. Startet die App nicht, steht der Grund dort, etwa ein fehlendes Startpasswort. Das Compose-Setup ist für lokalen Einsatz gedacht: beide Ports sind nur an `127.0.0.1` gebunden, die Datenbank hat kein Passwort. Hintergrund: ADR 0004.
+Beenden mit `make down` (Datenbank und hochgeladene Dokumente bleiben in Docker-Volumes erhalten; Backup liegt beim Betreiber). Logs: `docker compose logs app`. Startet die App nicht, steht der Grund dort, etwa ein fehlendes Startpasswort. Das Compose-Setup ist für lokalen Einsatz gedacht: beide Ports sind nur an `127.0.0.1` gebunden, die Datenbank hat kein Passwort. Hintergrund: ADR 0004.
 
 Der Container-Test `make docker-smoke` baut und startet alles echt (braucht Docker, läuft in CI als eigener Job).
 

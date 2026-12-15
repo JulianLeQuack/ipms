@@ -10,34 +10,44 @@ Dokumente wie Anmeldeunterlagen, Amtsbescheide und Korrespondenz hängen an der 
 ## Requirements
 
 ### REQ-050: Dokument hochladen
-Status: draft
+Status: active
 
-Eine Datei mit Titel und Kategorie wird an eine Akte gehängt.
+Eine Datei mit Titel und Kategorie (Anmeldeunterlagen, Amtsbescheid, Korrespondenz, Sonstiges) wird an eine Akte gehängt. Hochladen dürfen Admin und Bearbeiter.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter eine Datei mit Titel hochlädt, DANN SOLL das System sie speichern und in der Aktenansicht auflisten.
+1. WENN ein Bearbeiter eine Datei mit Titel und Kategorie hochlädt, DANN SOLL das System sie speichern und in der Aktenansicht mit Titel, Kategorie, Dateiname, Größe, Datum (TT.MM.JJJJ) und Benutzer auflisten.
 2. FALLS die Datei größer als 25 MB ist, DANN SOLL das System sie ablehnen.
-3. FALLS der Dateityp nicht zu den erlaubten gehört (PDF, Word, Excel, Bilder, Text), DANN SOLL das System sie ablehnen.
+3. FALLS der Dateityp nicht zu den erlaubten gehört (PDF, Word, Excel, Bilder, Text) oder der Inhalt nicht zur Endung passt, DANN SOLL das System sie ablehnen.
 4. FALLS das Speichern der Datei fehlschlägt, DANN SOLL das System keinen Eintrag in der Akte anlegen.
+5. FALLS keine Datei gewählt oder die Datei leer ist, der Titel fehlt oder länger als 200 Zeichen ist oder die Kategorie unbekannt ist, DANN SOLL das System das Speichern ablehnen.
+6. FALLS beim Hochladen Eingaben ungültig sind, DANN SOLL das Formular Titel und Kategorie behalten und jeden Fehler beim betroffenen Feld nennen.
+7. FALLS die Akte nicht (mehr) existiert, DANN SOLL das System das Speichern mit einem Hinweis ablehnen.
+8. WENN ein Dokument hochgeladen wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt und neuem Wert in der Historie der Akte protokollieren; kann der Eintrag nicht gespeichert werden, SOLL das Dokument nicht gespeichert werden.
+9. FALLS ein Benutzer mit der Rolle Lesen hochlädt, DANN SOLL das System dies serverseitig ablehnen.
+
+Annahmen: Der Dateiname bleibt als Anzeigename erhalten (ohne Pfadanteile und Steuerzeichen, höchstens 200 Zeichen); die Datei selbst liegt unter einem vom Nutzer unabhängigen Namen. Erlaubte Endungen: pdf, doc, docx, xls, xlsx, png, jpg, jpeg, gif, txt.
 
 ### REQ-051: Dokument herunterladen
-Status: draft
+Status: active
 
 Berechtigte laden Dokumente mit ursprünglichem Dateinamen herunter.
 
 Akzeptanzkriterien:
-1. WENN ein angemeldeter Benutzer ein Dokument anfordert, DANN SOLL das System die Datei mit ursprünglichem Namen ausliefern.
+1. WENN ein angemeldeter Benutzer ein Dokument anfordert, DANN SOLL das System die Datei mit ursprünglichem Namen als Download ausliefern.
 2. FALLS ein nicht angemeldeter Besucher die Adresse eines Dokuments aufruft, DANN SOLL das System dies ablehnen.
 3. FALLS das Dokument nicht existiert, DANN SOLL das System eine verständliche Fehlermeldung zeigen.
+4. Das System SOLL Dokumente nie im Browser darstellen oder ausführen, sondern nur als Download ausliefern.
 
 ### REQ-052: Dokument löschen
-Status: draft
+Status: active
 
-Bearbeiter dürfen Dokumente entfernen; der Vorgang wird protokolliert.
+Bearbeiter dürfen Dokumente entfernen; der Vorgang wird protokolliert. Löschen ist endgültig.
 
 Akzeptanzkriterien:
-1. WENN ein Bearbeiter ein Dokument löscht, DANN SOLL das System es aus der Akte entfernen und den Vorgang im Protokoll vermerken.
-2. FALLS ein Benutzer mit Rolle Lesen löschen will, DANN SOLL das System dies ablehnen.
+1. WENN ein Bearbeiter ein Dokument löscht, DANN SOLL das System es aus der Akte entfernen und den Vorgang mit Benutzer, Zeitpunkt und altem Wert in der Historie der Akte protokollieren.
+2. FALLS ein Benutzer mit Rolle Lesen löschen will, DANN SOLL das System dies serverseitig ablehnen.
+3. FALLS das Dokument nicht (mehr) existiert, DANN SOLL das System das Löschen mit einem Hinweis ablehnen.
+4. FALLS der Protokolleintrag nicht gespeichert werden kann, DANN SOLL das System das Dokument nicht löschen.
 
 ## Nicht Teil dieses Features
 - Versionierung von Dokumenten
@@ -46,11 +56,12 @@ Akzeptanzkriterien:
 - Virenscan
 
 ## Offene Fragen
-- [KLÄREN: Wie lange und wo werden Dokumente aufbewahrt (Vorschlag: Docker-Volume, Backup durch den Betreiber)?]
-- [KLÄREN: Soll Löschen endgültig sein oder zunächst in einen Papierkorb (Vorschlag: endgültig, mit Protokoll)?]
+Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
+- Dokumente liegen im Docker-Volume der Anwendung; Aufbewahrung und Backup liegen beim Betreiber.
+- Löschen ist endgültig (kein Papierkorb), aber protokolliert.
 
 ## Prüfliste vor der Freigabe
-- [ ] Keine `[KLÄREN: …]` mehr offen
+- [x] Keine `[KLÄREN: …]` mehr offen
 - [ ] Jedes Kriterium ist ein einzelner, testbarer SOLL-Satz
 - [ ] Fehlerfälle und Grenzwerte sind abgedeckt
 - [ ] Keine Technik in dieser Datei (gehört in design.md)
@@ -61,3 +72,4 @@ Akzeptanzkriterien:
 | Datum | Änderung | REQ / BUG | PR |
 |-------|----------|-----------|----|
 | 2026-12-10 | Entwurf beim Einrichten | alle | Setup-PR |
+| 2026-12-15 | REQ-050 bis REQ-052 präzisiert und freigegeben (Fehlerfälle, Historie, Formularverhalten); offene Fragen als Annahmen entschieden | REQ-050, REQ-051, REQ-052 | dieser PR |

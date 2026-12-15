@@ -31,6 +31,9 @@ services:
       IPMS_COOKIE_SECURE: ${IPMS_COOKIE_SECURE:-false}
     ports:
       - "127.0.0.1:3000:3000"
+    volumes:
+      - ipms-docs:/data/documents
 
 volumes:
   ipms-db:
+  ipms-docs:

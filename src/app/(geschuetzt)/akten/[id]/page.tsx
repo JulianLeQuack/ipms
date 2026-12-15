@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ROLLEN_ALLE, ROLLEN_BEARBEITEN, authorize } from "@/lib/auth/roles";
 import { listCaseParties } from "@/lib/cases/case-parties";
+import { formatSize, listCaseDocuments } from "@/lib/documents/documents";
+import { KATEGORIE_TITEL } from "@/lib/documents/validation";
 import { listCaseDeadlines } from "@/lib/deadlines/deadlines";
 import { ART_TITEL } from "@/lib/deadlines/validation";
 import { listFamily } from "@/lib/cases/families";
@@ -10,6 +12,7 @@ import { ROLLE_TITEL, STATUS_TITEL, TYP_TITEL, formatDate } from "@/lib/cases/va
 import { countryName, countryOptions } from "@/lib/parties/countries";
 import { searchParties } from "@/lib/parties/parties";
 import { requireRole } from "../../../_auth/require-role";
+import { DokumentFormular, LoeschenFormular } from "../dokumente-forms";
 import { ErledigenFormular, FristFormular } from "../fristen-forms";
 import {
   AendernFormular,
@@ -28,6 +31,7 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
   const beteiligte = await listCaseParties(user, akte.id);
   const familie = await listFamily(user, akte.id);
   const fristen = await listCaseDeadlines(user, akte.id);
+  const dokumente = await listCaseDocuments(user, akte.id);
   const auswahl = darfSchreiben ? await searchParties(user, "") : [];
   const werte = {
     ...akte,
@@ -91,6 +95,22 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
         </ul>
       )}
       {darfSchreiben ? <FristFormular akteId={akte.id} arten={ART_TITEL} /> : null}
+      <h2>Dokumente</h2>
+      {dokumente.length === 0 ? (
+        <p>Keine Dokumente vorhanden.</p>
+      ) : (
+        <ul>
+          {dokumente.map((d) => (
+            <li key={d.id}>
+              {d.title} ({KATEGORIE_TITEL[d.category]}):{" "}
+              <a href={`/api/dokumente/${d.id}`}>{d.originalName}</a>, {formatSize(d.sizeBytes)},{" "}
+              {formatDate(d.uploadedAt)}, {d.uploadedBy}
+              {darfSchreiben ? <LoeschenFormular akteId={akte.id} dokumentId={d.id} /> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {darfSchreiben ? <DokumentFormular akteId={akte.id} kategorien={KATEGORIE_TITEL} /> : null}
       <h2>Familie</h2>
       {familie.length === 0 ? (
         <p>Die Akte gehört keiner Familie an.</p>
