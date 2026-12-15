@@ -279,6 +279,7 @@ button:disabled::after {
   flex-wrap: wrap;
   gap: var(--abstand-2);
   align-items: center;
+}
 
 /* Sprungmarken (REQ-138) */
 .knopf-link {
