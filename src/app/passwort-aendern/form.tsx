@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { Feld } from "@/components/ui/feld";
+import { Meldung } from "@/components/ui/meldung";
 import { passwortAendern, type PasswortZustand } from "./actions";
 
 export function PasswortFormular() {
@@ -10,14 +12,13 @@ export function PasswortFormular() {
   );
   return (
     <form action={formAction}>
-      <p>
-        <label>
-          Neues Passwort (mindestens 12 Zeichen)
-          <br />
-          <input name="neuesPasswort" type="password" autoComplete="new-password" />
-        </label>
-      </p>
-      {state.fehler ? <p role="alert">{state.fehler}</p> : null}
+      <Feld
+        label="Neues Passwort (mindestens 12 Zeichen)"
+        name="neuesPasswort"
+        type="password"
+        autoComplete="new-password"
+      />
+      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
       <button type="submit" disabled={pending}>
         Passwort speichern
       </button>
