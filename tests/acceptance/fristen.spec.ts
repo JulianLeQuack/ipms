@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createUser, uniqueEmail } from "./support/db";
-import { afterAction, field, loginToHome } from "./support/ui";
+import { afterAction, bestaetigt, field, loginToHome } from "./support/ui";
 
 test.describe("Fristen und Jahresgebühren", () => {
   test("REQ-040: [1, 5, 9, 10, 11] REQ-041: [1, 5, 6] Frist erfassen, Fehler je Feld mit erhaltenen Eingaben, Jahresgebühr, erledigen", async ({
@@ -58,9 +58,13 @@ test.describe("Fristen und Jahresgebühren", () => {
     );
 
     // Erledigen
-    await afterAction(page, () =>
-      page.getByRole("button", { name: "Als erledigt markieren" }).first().click(),
-    );
+    // REQ-137: Abbrechen ändert nichts, Bestätigen erledigt die Frist
+    const erledigen = page.locator("form:has(input[name=fristId])").first();
+    await erledigen.getByRole("button", { name: "Als erledigt markieren" }).click();
+    await erledigen.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(erledigen.getByRole("button", { name: "Als erledigt markieren" })).toBeVisible();
+    await expect(page.getByText(/erledigt am \d{2}\.\d{2}\.\d{4} von /)).toHaveCount(0);
+    await afterAction(page, () => bestaetigt(erledigen));
     await expect(page.getByText(/erledigt am \d{2}\.\d{2}\.\d{4} von /)).toBeVisible();
   });
 });

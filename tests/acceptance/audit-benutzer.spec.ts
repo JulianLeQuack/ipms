@@ -11,6 +11,7 @@ import { ADMIN_EMAIL } from "./support/env";
 import {
   MELDUNG_NICHT_PROTOKOLLIERT,
   afterAction,
+  bestaetigt,
   createUserViaUi,
   field,
   loginToHome,
@@ -41,7 +42,7 @@ test.describe("Benutzerverwaltung im Protokoll", () => {
     await afterAction(page, () => roleForm.locator('button[type="submit"]').click());
     await page.waitForLoadState("networkidle");
     const deactivate = userForm(page, id, "deaktivieren");
-    await afterAction(page, () => deactivate.locator('button[type="submit"]').click());
+    await afterAction(page, () => bestaetigt(deactivate));
     await page.waitForLoadState("networkidle");
 
     const entries = await auditEntries({ objectType: "user", objectLabel: email });
