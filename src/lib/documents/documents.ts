@@ -25,11 +25,17 @@ export type CaseDocument = {
   title: string;
   category: DocumentCategory;
   originalName: string;
+  contentType: string;
   sizeBytes: number;
   uploadedAt: string; // JJJJ-MM-TT, Kalendertag in Berlin
   uploadedBy: string;
 };
-export type DownloadInfo = { storageKey: string; originalName: string; contentType: string };
+export type DownloadInfo = {
+  caseId: number;
+  storageKey: string;
+  originalName: string;
+  contentType: string;
+};
 export type UploadFile = { name: string; bytes: Uint8Array };
 export type UploadResult =
   { ok: true; id: number } | { ok: false; felder: FieldErrors; allgemein?: string };
@@ -146,7 +152,7 @@ export async function listCaseDocuments(
   return withTransaction(async (client) => {
     const { rows } = await client.query<CaseDocument>(
       `SELECT d.id, d.title, d.category, d.original_name AS "originalName",
-              d.size_bytes AS "sizeBytes",
+              d.size_bytes AS "sizeBytes", d.content_type AS "contentType",
               to_char(d.uploaded_at AT TIME ZONE 'Europe/Berlin', 'YYYY-MM-DD') AS "uploadedAt",
               u.email AS "uploadedBy"
        FROM documents d JOIN users u ON u.id = d.uploaded_by
@@ -168,7 +174,7 @@ export async function getDownloadInfo(
   if (id === null) return null;
   return withTransaction(async (client) => {
     const { rows } = await client.query<DownloadInfo>(
-      `SELECT storage_key::text AS "storageKey", original_name AS "originalName",
+      `SELECT case_id AS "caseId", storage_key::text AS "storageKey", original_name AS "originalName",
               content_type AS "contentType"
        FROM documents WHERE id = $1`,
       [id],

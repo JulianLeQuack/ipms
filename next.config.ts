@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
     // Clickjacking verhindern (ADR 0003): Anmeldeseite und alle anderen Seiten nicht einbettbar.
     return [
       {
-        source: "/:path*",
+        // Ausnahme: die Dokumentansicht setzt ihre Header selbst, weil nur sie von der eigenen Anwendung
+        // eingebettet werden darf (REQ-053).
+        source: "/:path((?!api/dokumente/[0-9]+/ansicht$).*)",
         headers: [
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Frame-Options", value: "DENY" },

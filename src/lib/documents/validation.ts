@@ -41,6 +41,15 @@ const TYPEN: Record<string, { contentType: string; magic: readonly number[] | nu
   txt: { contentType: "text/plain; charset=utf-8", magic: null },
 };
 
+export type PreviewKind = "pdf" | "image" | "text";
+/** Ansehbare Typen (REQ-053); Word und Excel nicht. */
+export function previewKind(contentType: string): PreviewKind | null {
+  if (contentType === "application/pdf") return "pdf";
+  if (["image/png", "image/jpeg", "image/gif"].includes(contentType)) return "image";
+  if (contentType.startsWith("text/plain")) return "text";
+  return null;
+}
+
 /** Anzeigename ohne Pfadanteile und Steuerzeichen; null, wenn nichts übrig bleibt. */
 export function sanitizeFileName(raw: string): string | null {
   const base = raw.split(/[\\/]/).pop() ?? "";
