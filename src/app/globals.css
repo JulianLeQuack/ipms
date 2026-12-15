@@ -1,0 +1,166 @@
+/* Design-Tokens (REQ-130): Farben, Abstände, Schrift. Keine Einzelstile pro Seite. */
+:root {
+  --farbe-text: #1a1f2b;
+  --farbe-text-gedaempft: #4a5468;
+  --farbe-hintergrund: #f6f7f9;
+  --farbe-flaeche: #ffffff;
+  --farbe-rand: #c5cad3;
+  --farbe-primaer: #1d4ed8;
+  --farbe-primaer-text: #ffffff;
+  --farbe-fehler: #b00020;
+  --farbe-fehler-grund: #fdecee;
+  --farbe-erfolg: #0f6b3a;
+  --farbe-erfolg-grund: #e6f4ec;
+  --abstand-1: 0.25rem;
+  --abstand-2: 0.5rem;
+  --abstand-3: 1rem;
+  --abstand-4: 1.5rem;
+  --abstand-5: 2.5rem;
+  --radius: 6px;
+  --schrift: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --schrift-klein: 0.875rem;
+  --schrift-normal: 1rem;
+  --schrift-gross: 1.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--schrift);
+  font-size: var(--schrift-normal);
+  line-height: 1.5;
+  color: var(--farbe-text);
+  background: var(--farbe-hintergrund);
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--abstand-4) var(--abstand-3) var(--abstand-5);
+}
+
+h1 {
+  font-size: var(--schrift-gross);
+  margin: 0 0 var(--abstand-3);
+}
+h2 {
+  font-size: 1.2rem;
+  margin: var(--abstand-4) 0 var(--abstand-2);
+}
+
+a {
+  color: var(--farbe-primaer);
+}
+
+:focus-visible {
+  outline: 3px solid var(--farbe-primaer);
+  outline-offset: 2px;
+}
+
+body > header,
+header:has(> nav) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-3);
+  padding: var(--abstand-2) var(--abstand-3);
+  background: var(--farbe-flaeche);
+  border-bottom: 1px solid var(--farbe-rand);
+}
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-3);
+  margin-right: auto;
+}
+header span {
+  color: var(--farbe-text-gedaempft);
+  font-size: var(--schrift-klein);
+}
+
+label,
+.feld > label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--abstand-1);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  padding: var(--abstand-2);
+  border: 1px solid var(--farbe-rand);
+  border-radius: var(--radius);
+  background: var(--farbe-flaeche);
+  max-width: 100%;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--farbe-fehler);
+}
+
+button {
+  font: inherit;
+  padding: var(--abstand-2) var(--abstand-3);
+  border: 1px solid var(--farbe-primaer);
+  border-radius: var(--radius);
+  background: var(--farbe-primaer);
+  color: var(--farbe-primaer-text);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.feld {
+  margin: 0 0 var(--abstand-3);
+}
+.feld-hinweis {
+  margin: var(--abstand-1) 0 0;
+  font-size: var(--schrift-klein);
+  color: var(--farbe-text-gedaempft);
+}
+.feld-fehler {
+  margin: var(--abstand-1) 0 0;
+  font-size: var(--schrift-klein);
+  color: var(--farbe-fehler);
+}
+
+.meldung {
+  padding: var(--abstand-2) var(--abstand-3);
+  border-radius: var(--radius);
+  border: 1px solid currentColor;
+  margin: 0 0 var(--abstand-3);
+}
+.meldung-fehler {
+  color: var(--farbe-fehler);
+  background: var(--farbe-fehler-grund);
+}
+.meldung-erfolg {
+  color: var(--farbe-erfolg);
+  background: var(--farbe-erfolg-grund);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--farbe-flaeche);
+  border: 1px solid var(--farbe-rand);
+}
+th,
+td {
+  text-align: left;
+  padding: var(--abstand-2) var(--abstand-3);
+  border-bottom: 1px solid var(--farbe-rand);
+}
+th {
+  background: var(--farbe-hintergrund);
+}
