@@ -6,7 +6,7 @@ import { field, loginToHome } from "./support/ui";
 
 const KERNSEITEN = ["/", "/akten", "/fristen", "/beteiligte", "/benutzer", "/protokoll"];
 
-async function anmelden(page: Page, rolle: "admin" | "bearbeiter" = "admin") {
+async function anmelden(page: Page, rolle: "admin" | "bearbeiter" | "lesen" = "admin") {
   const u = await createUser({ role: rolle });
   await loginToHome(page, u.email, u.password);
 }
@@ -50,6 +50,38 @@ test.describe("Frontend", () => {
     await expect(link).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#inhalt$/);
+  });
+
+  test("REQ-138: [1, 2, 3] Neu-Anlegen-Link oben (nur mit Schreibrecht) und Abschnittsnavigation der Akte", async ({
+    page,
+  }) => {
+    const token = `Navi${Date.now()}`;
+    await seedCases(token, 1);
+    await anmelden(page, "bearbeiter");
+    await page.goto("/akten");
+    await page.getByRole("link", { name: "Neue Akte anlegen" }).click();
+    await expect(page).toHaveURL(/#neu$/);
+    await expect(page.getByRole("heading", { name: "Akte anlegen" })).toBeInViewport();
+    await page.goto("/beteiligte");
+    await expect(page.getByRole("link", { name: "Neuen Beteiligten anlegen" })).toBeVisible();
+
+    await page.goto(`/akten?suche=${token}`);
+    await page.getByRole("link", { name: /^9999-/ }).click();
+    const navi = page.getByRole("navigation", { name: "Abschnitte dieser Akte" });
+    await navi.getByRole("link", { name: "Daten" }).click();
+    await expect(page).toHaveURL(/#daten$/);
+    await expect(page.getByRole("heading", { name: "Daten" })).toBeInViewport();
+
+    await page.context().clearCookies();
+    await anmelden(page, "lesen");
+    await page.goto("/akten");
+    await expect(page.getByRole("link", { name: "Neue Akte anlegen" })).toHaveCount(0);
+    await page
+      .getByRole("link", { name: /^9999-/ })
+      .first()
+      .click();
+    await expect(page.getByRole("navigation", { name: "Abschnitte dieser Akte" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Status ändern" })).toHaveCount(0);
   });
 
   test("REQ-133: [4] ungespeicherte Änderungen lösen eine Warnung vor dem Verlassen aus", async ({
