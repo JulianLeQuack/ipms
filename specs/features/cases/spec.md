@@ -40,6 +40,8 @@ Akzeptanzkriterien:
 3. FALLS der gewählte Status nicht in der Liste steht oder das Statusdatum kein gültiges Datum ist, DANN SOLL das System die Änderung ablehnen.
 4. WENN der Status einer Akte geändert wird, DANN SOLL das System dies mit Benutzer, Zeitpunkt sowie altem und neuem Wert protokollieren; kann der Eintrag nicht gespeichert werden, SOLL die Änderung nicht gespeichert werden.
 5. FALLS ein Benutzer mit der Rolle Lesen den Status ändert, DANN SOLL das System dies serverseitig ablehnen.
+6. FALLS das Statusdatum in der Zukunft liegt (Berliner Datum), DANN SOLL das System die Änderung ablehnen.
+7. FALLS ein Statuswechsel abgelehnt wird, DANN SOLL das System den Fehler am betroffenen Feld (Status oder Datum) zeigen und die gewählten Eingaben im Formular behalten; die Regel „angemeldet braucht einen Anmelder“ SOLL schon vor dem Absenden als Hinweis am Statusfeld stehen.
 
 Annahme: Das Statusdatum ist das Datum des Statuswechsels; ohne Angabe gilt der heutige Tag. Beim Anlegen gilt der Status in Vorbereitung mit dem Tag des Anlegens.
 
