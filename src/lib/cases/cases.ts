@@ -41,6 +41,9 @@ export type Case = CaseInput & {
   status: CaseStatus;
   statusDate: string;
 };
+export type StatusFieldErrors = { status?: string; statusDate?: string };
+export type StatusResult =
+  { ok: true; id: number } | { ok: false; fehler: string; felder?: StatusFieldErrors };
 export type CaseResult =
   { ok: true; id: number } | { ok: false; fehler: string; felder?: CaseFieldErrors };
 
@@ -208,33 +211,38 @@ export async function updateCase(
 }
 
 /** Status ändern (REQ-031). `statusDate` als "TT.MM.JJJJ"; leer bedeutet heute. */
+function fehlerAm(feld: keyof StatusFieldErrors, fehler: string): StatusResult {
+  return { ok: false, fehler, felder: { [feld]: fehler } };
+}
+
 export async function changeCaseStatus(
   actor: SessionUser,
   caseId: unknown,
   input: { status: unknown; statusDate: unknown },
   now: Date = new Date(),
-): Promise<CaseResult> {
+): Promise<StatusResult> {
   requireWriter(actor);
   const id = parseId(caseId);
   if (id === null) return { ok: false, fehler: M.nichtGefunden };
-  if (!isCaseStatus(input.status)) return { ok: false, fehler: M.statusUngueltig };
+  if (!isCaseStatus(input.status)) return fehlerAm("status", M.statusUngueltig);
   const status = input.status;
   const raw = typeof input.statusDate === "string" ? input.statusDate.trim() : "";
   const date = raw === "" ? berlinToday(now) : parseDate(raw);
-  if (date === null) return { ok: false, fehler: M.statusdatumUngueltig };
-  return withTransaction(async (client): Promise<CaseResult> => {
+  if (date === null) return fehlerAm("statusDate", M.statusdatumUngueltig);
+  if (date > berlinToday(now)) return fehlerAm("statusDate", M.statusdatumZukunft);
+  return withTransaction(async (client): Promise<StatusResult> => {
     const { rows } = await client.query<Case>(`${SELECT} WHERE id = $1 FOR UPDATE`, [id]);
     const before = rows[0];
     if (!before) return { ok: false, fehler: M.nichtGefunden };
     if (before.status === "lapsed" && status === "filed") {
-      return { ok: false, fehler: M.erloschenNichtAngemeldet };
+      return fehlerAm("status", M.erloschenNichtAngemeldet);
     }
     if (status === "filed") {
       const a = await client.query(
         "SELECT 1 FROM case_parties WHERE case_id = $1 AND role = 'applicant' LIMIT 1",
         [id],
       );
-      if (a.rowCount === 0) return { ok: false, fehler: M.keinAnmelder };
+      if (a.rowCount === 0) return fehlerAm("status", M.keinAnmelder);
     }
     await client.query(`UPDATE cases SET status = $2, status_date = $3 WHERE id = $1`, [
       id,
@@ -253,7 +261,10 @@ export async function changeCaseStatus(
       now,
     );
     return { ok: true, id };
-  }, "changeCaseStatus").catch(speicherFehler);
+  }, "changeCaseStatus").catch((e): StatusResult => {
+    const r = speicherFehler(e);
+    return r.ok ? r : { ok: false, fehler: r.fehler };
+  });
 }
 
 /** Erlaubte Sortierspalten und ihre SQL-Ausdrücke (nur diese Werte erreichen die Abfrage). */

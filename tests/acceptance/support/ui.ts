@@ -130,3 +130,9 @@ export async function openProtokoll(page: Page, params: Record<string, string | 
   await page.goto(`/protokoll${query ? `?${query}` : ""}`);
   await expect(page.getByRole("heading", { name: "Protokoll" })).toBeVisible();
 }
+
+/** Löst eine Aktion mit Rückfrage aus (REQ-137): erst den Auslöser, dann „Bestätigen“. */
+export async function bestaetigt(form: Locator): Promise<void> {
+  await form.getByRole("button").first().click();
+  await form.getByRole("button", { name: "Bestätigen" }).click();
+}

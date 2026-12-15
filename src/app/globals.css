@@ -268,6 +268,18 @@ button:disabled::after {
   color: var(--farbe-text-gedaempft);
 }
 
+/* Rückfrage vor nicht umkehrbaren Aktionen (REQ-137): rot, damit sie nicht wie „Hinzufügen“ aussieht */
+.knopf-gefahr {
+  background: var(--farbe-flaeche);
+  color: var(--farbe-fehler);
+  border-color: var(--farbe-fehler);
+}
+.rueckfrage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
+  align-items: center;
+
 /* Sprungmarken (REQ-138) */
 .knopf-link {
   display: inline-block;

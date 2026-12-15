@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { auditEntries, createUser, uniqueEmail } from "./support/db";
-import { afterAction, field, loginToHome, openProtokoll, protokollZeilen } from "./support/ui";
+import {
+  afterAction,
+  bestaetigt,
+  field,
+  loginToHome,
+  openProtokoll,
+  protokollZeilen,
+} from "./support/ui";
 
 function anlegenForm(page: import("@playwright/test").Page) {
   return page.locator("form:has(button:text('Beteiligten anlegen'))");
@@ -47,7 +54,7 @@ test.describe("Beteiligte", () => {
 
     // Löschen
     await afterAction(page, () =>
-      page.getByRole("button", { name: "Beteiligten löschen" }).click(),
+      bestaetigt(page.locator("form:has(input[name=beteiligterId])").last()),
     );
     await expect(page).toHaveURL(/\/beteiligte$/);
     await expect(page.getByRole("link", { name: neu })).toHaveCount(0);

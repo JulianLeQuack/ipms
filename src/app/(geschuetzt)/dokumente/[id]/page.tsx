@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { ROLLEN_ALLE } from "@/lib/auth/roles";
+import { getDownloadInfo } from "@/lib/documents/documents";
+import { MELDUNG_DOKUMENTE as M } from "@/lib/documents/messages";
+import { readHead } from "@/lib/documents/storage";
+import { previewKind } from "@/lib/documents/validation";
+import { requireRole } from "../../../_auth/require-role";
+
+const TEXT_MAX = 1024 * 1024;
+
+/** Dokument ansehen (REQ-053): ohne Client-JavaScript, Inhalt nie als Seite ausgeführt. */
+export default async function DokumentPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireRole(ROLLEN_ALLE);
+  const { id } = await params;
+  const info = await getDownloadInfo(user, /^[0-9]{1,10}$/.test(id) ? Number(id) : null);
+  if (!info) return <p role="alert">{M.dokumentNichtGefunden}</p>;
+  const kind = previewKind(info.contentType);
+  const zurueck = <Link href={`/akten/${info.caseId}`}>Zurück zur Akte</Link>;
+  if (kind === null) {
+    return (
+      <>
+        <p role="alert">{M.nichtAnsehbar}</p>
+        <p>
+          <a href={`/api/dokumente/${id}`}>{info.originalName} herunterladen</a> · {zurueck}
+        </p>
+      </>
+    );
+  }
+  let text: { content: string; truncated: boolean } | null = null;
+  if (kind === "text") {
+    try {
+      const head = await readHead(info.storageKey, TEXT_MAX);
+      text = {
+        content: new TextDecoder("utf-8").decode(head.bytes),
+        truncated: head.truncated,
+      };
+    } catch (error) {
+      console.error("Dokumentdatei nicht lesbar:", (error as Error).message);
+      return <p role="alert">{M.dokumentNichtGefunden}</p>;
+    }
+  }
+  return (
+    <>
+      <h1>{info.originalName}</h1>
+      <p>
+        <a href={`/api/dokumente/${id}`}>Herunterladen</a> · {zurueck}
+      </p>
+      {kind === "image" ? (
+        // eslint-disable-next-line @next/next/no-img-element -- geschützte Route, keine Optimierung gewünscht
+        <img
+          src={`/api/dokumente/${id}/ansicht`}
+          alt={info.originalName}
+          style={{ maxWidth: "100%" }}
+        />
+      ) : null}
+      {kind === "pdf" ? (
+        <iframe
+          src={`/api/dokumente/${id}/ansicht`}
+          title={info.originalName}
+          style={{ width: "100%", height: "80vh", border: "1px solid #888" }}
+        />
+      ) : null}
+      {text ? (
+        <>
+          {text.truncated ? <p role="status">{M.textGekuerzt}</p> : null}
+          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text.content}</pre>
+        </>
+      ) : null}
+    </>
+  );
+}

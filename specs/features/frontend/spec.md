@@ -71,6 +71,17 @@ Akzeptanzkriterien:
 1. Das System SOLL alle Funktionen per Tastatur bedienbar machen und einen Link „Zum Inhalt springen“ bieten.
 2. Das System SOLL auf den Kernseiten bei einer axe-Prüfung keine Verstöße zeigen.
 
+### REQ-137: Rückfrage vor nicht umkehrbaren Aktionen
+Status: active
+
+Akzeptanzkriterien:
+1. WENN ein Benutzer „Als erledigt markieren“, „Entfernen“ (Beteiligter aus Akte), „Beteiligten löschen“ oder „Deaktivieren“ wählt, DANN SOLL das System erst nach einer Rückfrage mit „Bestätigen“ und „Abbrechen“ ausführen.
+2. WENN der Benutzer abbricht, DANN SOLL das System nichts ändern.
+3. Das System SOLL „Entfernen“, „Löschen“ und „Deaktivieren“ optisch von „Hinzufügen“ und „Speichern“ unterscheiden (rote Umrandung).
+4. WENN ein Admin sein eigenes Konto deaktivieren will, DANN SOLL die Rückfrage darauf hinweisen.
+
+Annahme: „Dokument löschen“ folgt in einem eigenen Schritt (Dokumente-Bereich ist in Bearbeitung).
+
 ### REQ-138: Kurze Wege zu Anlegen und Abschnitten
 Status: active
 
@@ -89,4 +100,5 @@ Mehrsprachigkeit, Dark Mode, eigene Komponentenbibliothek von Dritten.
 | 2026-12-15 | Datepicker, Feldfehler, Eingabeerhalt, Fokus | REQ-131, REQ-132 | #25 |
 | 2026-12-15 | Listen seitenweise, sortierbar, Leerzustände der Listen | REQ-134 | #26 |
 | 2026-12-15 | Ladezustand, Warnung bei ungespeicherten Änderungen, Bundle-/Vitals-Budget, axe, Sprunglink | REQ-133, REQ-135, REQ-136 | – |
+| 2026-12-15 | Rückfrage vor Erledigen, Entfernen, Löschen, Deaktivieren | REQ-137 | – |
 | 2026-12-15 | Neu-Anlegen-Link oben, Abschnittsnavigation der Akte | REQ-138 | – |

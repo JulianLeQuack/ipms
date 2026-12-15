@@ -3,6 +3,7 @@ import {
   MAX_BYTES,
   checkFile,
   parseUploadFields,
+  previewKind,
   sanitizeFileName,
 } from "../../../src/lib/documents/validation";
 
@@ -57,5 +58,17 @@ describe("Dokumentprüfung", () => {
       ok: true,
       value: { title: "Bescheid", category: "official_notice" },
     });
+  });
+
+  it("REQ-053: [1, 2, 5] nur PDF, Bilder und Text sind ansehbar, Word und Excel nicht", () => {
+    expect(previewKind("application/pdf")).toBe("pdf");
+    expect(previewKind("image/png")).toBe("image");
+    expect(previewKind("text/plain; charset=utf-8")).toBe("text");
+    expect(previewKind("application/msword")).toBeNull();
+    expect(
+      previewKind("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ).toBeNull();
+    expect(previewKind("text/html")).toBeNull();
+    expect(previewKind("image/svg+xml")).toBeNull();
   });
 });

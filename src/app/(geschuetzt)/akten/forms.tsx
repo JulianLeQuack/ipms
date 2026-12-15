@@ -4,7 +4,9 @@ import { useActionState } from "react";
 import { Datumsfeld } from "@/components/ui/datumsfeld";
 import { Auswahl, Feld } from "@/components/ui/feld";
 import { useFehlerFokus } from "@/components/ui/fokus";
+import { Bestaetigung } from "@/components/ui/bestaetigung";
 import { Meldung } from "@/components/ui/meldung";
+import { MELDUNG_AKTEN as M } from "@/lib/cases/messages";
 import type { CaseFieldErrors } from "@/lib/cases/validation";
 import {
   akteAendern,
@@ -183,24 +185,33 @@ export function StatusFormular({
   stati: Titel;
 }) {
   const [state, formAction, pending] = useActionState<AktenZustand, FormData>(statusAendern, {});
+  const ref = useFehlerFokus(state);
+  const felder = state.statusFelder ?? {};
+  const gewaehlt = state.werte?.status ?? status;
   return (
-    <form action={formAction}>
+    <form action={formAction} ref={ref} noValidate>
       <input type="hidden" name="akteId" value={akteId} />
-      <p>
-        <label>
-          Neuer Status
-          <br />
-          <select name="status" defaultValue={status}>
-            {Object.entries(stati).map(([code, titel]) => (
-              <option key={code} value={code}>
-                {titel}
-              </option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <Datumsfeld label="Datum des Statuswechsels (leer = heute)" name="statusdatum" />
-      {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
+      <Auswahl
+        label="Neuer Status"
+        name="status"
+        key={`status-${gewaehlt}`} // React übernimmt ein geändertes defaultValue von select nicht
+        defaultValue={gewaehlt}
+        hinweis={M.statusHinweis}
+        fehler={felder.status}
+      >
+        {Object.entries(stati).map(([code, titel]) => (
+          <option key={code} value={code}>
+            {titel}
+          </option>
+        ))}
+      </Auswahl>
+      <Datumsfeld
+        label="Datum des Statuswechsels (leer = heute)"
+        name="statusdatum"
+        defaultValue={state.werte?.statusDate ?? ""}
+        fehler={felder.statusDate}
+      />
+      {state.fehler && !state.statusFelder ? <Meldung>{state.fehler}</Meldung> : null}
       {state.gespeichert ? <Meldung art="erfolg">Status gespeichert.</Meldung> : null}
       <button type="submit" disabled={pending}>
         Status ändern
@@ -274,9 +285,11 @@ export function EntfernenFormular({
     <form action={formAction}>
       <input type="hidden" name="akteId" value={akteId} />
       <input type="hidden" name="verknuepfungId" value={verknuepfungId} />
-      <button type="submit" disabled={pending}>
-        Entfernen
-      </button>
+      <Bestaetigung
+        label="Entfernen"
+        frage="Beteiligten aus dieser Akte entfernen?"
+        pending={pending}
+      />
       {state.fehler ? <Meldung>{state.fehler}</Meldung> : null}
     </form>
   );

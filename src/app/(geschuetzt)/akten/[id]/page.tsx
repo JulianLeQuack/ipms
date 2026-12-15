@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ROLLEN_ALLE, ROLLEN_BEARBEITEN, authorize } from "@/lib/auth/roles";
 import { listCaseParties } from "@/lib/cases/case-parties";
 import { formatSize, listCaseDocuments } from "@/lib/documents/documents";
-import { KATEGORIE_TITEL } from "@/lib/documents/validation";
+import { KATEGORIE_TITEL, previewKind } from "@/lib/documents/validation";
 import { listCaseDeadlines } from "@/lib/deadlines/deadlines";
 import { ART_TITEL } from "@/lib/deadlines/validation";
 import { listFamily } from "@/lib/cases/families";
@@ -111,8 +111,14 @@ export default async function AktePage({ params }: { params: Promise<{ id: strin
           {dokumente.map((d) => (
             <li key={d.id}>
               {d.title} ({KATEGORIE_TITEL[d.category]}):{" "}
-              <a href={`/api/dokumente/${d.id}`}>{d.originalName}</a>, {formatSize(d.sizeBytes)},{" "}
-              {formatDate(d.uploadedAt)}, {d.uploadedBy}
+              <a href={`/api/dokumente/${d.id}`}>{d.originalName}</a>
+              {previewKind(d.contentType) ? (
+                <>
+                  {" "}
+                  (<Link href={`/dokumente/${d.id}`}>Ansehen</Link>)
+                </>
+              ) : null}
+              , {formatSize(d.sizeBytes)}, {formatDate(d.uploadedAt)}, {d.uploadedBy}
               {darfSchreiben ? <LoeschenFormular akteId={akte.id} dokumentId={d.id} /> : null}
             </li>
           ))}
