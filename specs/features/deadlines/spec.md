@@ -27,6 +27,8 @@ Akzeptanzkriterien:
 9. WENN ein Benutzer eine Akte öffnet, DANN SOLL das System deren Fristen nach Fälligkeit aufsteigend mit Art, Datum (TT.MM.JJJJ), Beschreibung und Status zeigen.
 10. FALLS beim Anlegen Eingaben ungültig sind, DANN SOLL das Formular alle eingegebenen Werte behalten und jeden Fehler beim betroffenen Feld nennen.
 11. Das System SOLL das Fälligkeitsdatum über eine Datumsauswahl erfassen lassen.
+12. FALLS das Fälligkeitsdatum vor dem 01.01.1900 oder mehr als 10 Jahre nach heute liegt, DANN SOLL das System nicht speichern, beim Feld nachfragen, ob das Datum stimmt, und alle Eingaben behalten.
+13. WENN der Benutzer dieses Datum unverändert bestätigt, DANN SOLL das System die Frist speichern. FALLS er das Datum danach ändert, DANN SOLL das System das neue Datum erneut prüfen.
 
 Annahmen: Fristen werden nicht geändert oder gelöscht; ein Irrtum wird korrigiert, indem die falsche Frist mit Grund storniert (REQ-044) und eine neue angelegt wird; die stornierte bleibt als Nachweis sichtbar. Das System berechnet keine Fristen (Verfassung, Art. 13). Ob ein Fälligkeitsdatum in der Vergangenheit liegt, wird nicht geprüft (nachträgliche Erfassung ist erlaubt). Das Erledigungsdatum ist der heutige Tag in der Zeitzone Europe/Berlin; es lässt sich nicht frei wählen.
 
@@ -117,3 +119,4 @@ Keine. Annahmen (Julian bitte bei Gelegenheit bestätigen):
 | 2026-12-15 | REQ-042 und REQ-043 präzisiert und freigegeben (Fehlerfälle, Überfälligkeit) | REQ-042, REQ-043 | dieser PR |
 | 2026-12-15 | Erledigen direkt in der Fälligkeitsliste; Startseite mit Kennzahlen und nächsten Fristen | REQ-042, REQ-043 | – |
 | 2026-12-15 | Fristen mit Pflichtgrund stornieren; stornierte Jahresgebühr gibt das Gebührenjahr frei | REQ-040, REQ-041, REQ-044 | – |
+| 2026-12-15 | Rückfrage bei unplausiblem Fälligkeitsdatum (vor 1900 oder mehr als 10 Jahre voraus) | REQ-040 | – |

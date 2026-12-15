@@ -12,6 +12,8 @@ export type FristZustand = {
   fehler?: string;
   werte?: Record<string, string>;
   gespeichert?: boolean;
+  /** Unplausibles Datum, das mit erneutem Absenden bestätigt wird (REQ-040, 12, 13). */
+  rueckfrage?: string;
 };
 
 const FELDER = ["kind", "dueDate", "description", "feeYear", "amount", "currency"] as const;
@@ -36,8 +38,19 @@ export async function fristAnlegen(_prev: FristZustand, formData: FormData): Pro
     const v = formData.get(FORMULARNAMEN[feld]);
     input[feld] = typeof v === "string" ? v : "";
   }
-  const result = await createDeadline(actor, akteId, input);
-  if (!result.ok) return { felder: result.felder, fehler: result.allgemein, werte: input };
+  const bestaetigt = formData.get("bestaetigt");
+  const result = await createDeadline(actor, akteId, {
+    ...input,
+    bestaetigt: typeof bestaetigt === "string" ? bestaetigt : "",
+  });
+  if (!result.ok) {
+    return {
+      felder: result.felder,
+      fehler: result.allgemein,
+      werte: input,
+      rueckfrage: result.rueckfrage,
+    };
+  }
   revalidatePath(`/akten/${akteId}`);
   return { gespeichert: true };
 }

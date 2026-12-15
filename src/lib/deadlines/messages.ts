@@ -14,6 +14,10 @@ export const MELDUNG_FRISTEN = {
   akteNichtGefunden: "Akte nicht gefunden.",
   fristNichtGefunden: "Frist nicht gefunden.",
   schonErledigt: "Diese Frist ist bereits erledigt.",
+  datumZuFern: (datum: string) =>
+    `Das Datum ${datum} liegt mehr als 10 Jahre in der Zukunft. Bitte prüfen; wenn es stimmt, erneut „Frist anlegen“ wählen.`,
+  datumZuAlt: (datum: string) =>
+    `Das Datum ${datum} liegt vor 1900. Bitte prüfen; wenn es stimmt, erneut „Frist anlegen“ wählen.`,
   schonStorniert: "Diese Frist ist bereits storniert.",
   grundFehlt: "Bitte einen Grund für das Stornieren angeben.",
   grundZuLang: "Der Grund darf höchstens 500 Zeichen lang sein.",
