@@ -2,13 +2,14 @@ import { actorFromUser, loginAttemptLabel, recordAudit, type AuditActor } from "
 import { withTransaction, query } from "../db/pool";
 import { evaluateAttempt } from "./lockout";
 import { verifyDummy, verifyPassword } from "./password";
-import { SITZUNG_INAKTIV_MS, createSession } from "./session";
+import { SITZUNG_HOECHSTDAUER_MS, SITZUNG_INAKTIV_MS, createSession } from "./session";
 import { normalizeEmail } from "./validation";
 
 export type LoginResult = { ok: true; token: string; mustChangePassword: boolean } | { ok: false };
 
 type KnownUser = { id: number; email: string; password_hash: string; active: boolean };
 type LockRow = {
+  password_hash: string;
   failed_attempts: number;
   locked_until: Date | null;
   active: boolean;
@@ -76,12 +77,14 @@ export async function login(email: unknown, password: unknown, now: Date): Promi
 
   return withTransaction(async (client): Promise<LoginResult> => {
     const locked = await client.query<LockRow>(
-      `SELECT failed_attempts, locked_until, active, must_change_password
+      `SELECT password_hash, failed_attempts, locked_until, active, must_change_password
        FROM users WHERE id = $1 FOR UPDATE`,
       [user.id],
     );
     const row = locked.rows[0];
-    if (!row || !row.active) {
+    // Hash seit der scrypt-Prüfung geändert (Zurücksetzen oder eigener Wechsel, REQ-006, 14;
+    // REQ-007, 17): ablehnen, ohne als Fehlversuch zu zählen.
+    if (!row || !row.active || row.password_hash !== user.password_hash) {
       await recordAudit(
         client,
         { actor: failedActor(user.id), action: "login_failed", ...LOGIN_OBJEKT },
@@ -117,10 +120,14 @@ export async function login(email: unknown, password: unknown, now: Date): Promi
       return { ok: false };
     }
 
-    await client.query("DELETE FROM sessions WHERE user_id = $1 AND last_activity <= $2", [
-      user.id,
-      new Date(now.getTime() - SITZUNG_INAKTIV_MS),
-    ]);
+    await client.query(
+      "DELETE FROM sessions WHERE user_id = $1 AND (last_activity <= $2 OR created_at <= $3)",
+      [
+        user.id,
+        new Date(now.getTime() - SITZUNG_INAKTIV_MS),
+        new Date(now.getTime() - SITZUNG_HOECHSTDAUER_MS),
+      ],
+    );
     const token = await createSession(client, user.id, now);
     await recordAudit(client, { actor: account, action: "login_succeeded", ...LOGIN_OBJEKT }, now);
     return { ok: true, token, mustChangePassword: row.must_change_password };

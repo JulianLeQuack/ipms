@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isWellFormedToken } from "../../../src/lib/auth/session";
+import {
+  SITZUNG_HOECHSTDAUER_MS,
+  isSessionValid,
+  isWellFormedToken,
+  isWithinMaxAge,
+} from "../../../src/lib/auth/session";
 
 describe("isWellFormedToken", () => {
   const ok = "Abc123_-".repeat(5) + "xyz"; // 43 Zeichen
@@ -20,5 +25,24 @@ describe("isWellFormedToken", () => {
       expect(isWellFormedToken(ok.slice(0, 42) + bad), JSON.stringify(bad)).toBe(false);
       expect(isWellFormedToken(bad + ok.slice(1)), JSON.stringify(bad)).toBe(false);
     }
+  });
+});
+
+describe("Höchstdauer einer Sitzung", () => {
+  const c = new Date("2026-03-10T08:00:00.000Z");
+  const D7 = 7 * 24 * 60 * 60 * 1000;
+
+  it("REQ-009: [2] an der Grenze von genau 7 Tagen ist die Sitzung beendet", () => {
+    expect(SITZUNG_HOECHSTDAUER_MS).toBe(D7);
+    expect(isWithinMaxAge(c, new Date(c.getTime() + D7))).toBe(false);
+  });
+
+  it("REQ-009: [1] 7 Tage minus 1 ms besteht die Sitzung noch", () => {
+    expect(isWithinMaxAge(c, new Date(c.getTime() + D7 - 1))).toBe(true);
+  });
+
+  it("REQ-009: [2] auch bei Aktivität bis zuletzt endet die Sitzung nach 7 Tagen", () => {
+    const now = new Date(c.getTime() + D7);
+    expect(isSessionValid(c, new Date(now.getTime() - 1000), now)).toBe(false);
   });
 });

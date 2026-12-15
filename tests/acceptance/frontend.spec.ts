@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import { createUser, seedCases } from "./support/db";
 import { field, loginToHome, openLoginForm, submitLogin } from "./support/ui";
 
-const KERNSEITEN = ["/", "/akten", "/fristen", "/beteiligte", "/benutzer", "/protokoll"];
+const KERNSEITEN = ["/", "/akten", "/fristen", "/beteiligte", "/benutzer", "/protokoll", "/konto"];
 
 async function anmelden(page: Page, rolle: "admin" | "bearbeiter" | "lesen" = "admin") {
   const u = await createUser({ role: rolle });

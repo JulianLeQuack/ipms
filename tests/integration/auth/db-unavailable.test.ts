@@ -3,7 +3,14 @@ import { checkAccess } from "../../../src/lib/auth/access";
 import { login } from "../../../src/lib/auth/login";
 import { ROLLEN_ALLE } from "../../../src/lib/auth/roles";
 import { resolveSession } from "../../../src/lib/auth/session";
-import { changeRole, createUser, deactivateUser } from "../../../src/lib/auth/users";
+import {
+  changeOwnPassword,
+  changeRole,
+  createUser,
+  deactivateUser,
+  reactivateUser,
+  resetPassword,
+} from "../../../src/lib/auth/users";
 import { DatabaseUnavailableError, getPool } from "../../../src/lib/db/pool";
 import { captureConsole, errorText } from "../../support/console";
 import { closedPort } from "../../support/db";
@@ -79,6 +86,19 @@ describe("Datenbank nicht erreichbar (fail closed)", () => {
   it("REQ-001: [8] changeRole und deactivateUser werfen DatabaseUnavailableError", async () => {
     expectUnavailableWithoutSecrets(await outcome(() => changeRole(ADMIN, 2, "lesen")));
     expectUnavailableWithoutSecrets(await outcome(() => deactivateUser(ADMIN, 2)));
+  });
+
+  it("REQ-006: [13] REQ-008: [8] resetPassword und reactivateUser werfen DatabaseUnavailableError", async () => {
+    expectUnavailableWithoutSecrets(await outcome(() => resetPassword(ADMIN, 2, NUTZER_PASSWORT)));
+    expectUnavailableWithoutSecrets(await outcome(() => reactivateUser(ADMIN, 2)));
+  });
+
+  it("REQ-007: [15] changeOwnPassword wirft DatabaseUnavailableError", async () => {
+    expectUnavailableWithoutSecrets(
+      await outcome(() =>
+        changeOwnPassword(ADMIN, TOKEN, { current: "Altes-Passwort-12", next: NUTZER_PASSWORT }),
+      ),
+    );
   });
 
   it("REQ-001: [8] ohne Token oder mit schlecht geformtem Token braucht resolveSession keine Datenbank", async () => {

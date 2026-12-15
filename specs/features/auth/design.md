@@ -1,6 +1,6 @@
 # Design: Benutzer, Login und Rollen
 
-Umsetzt: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 (die Protokollierung von Anmeldeereignissen und Benutzeränderungen, REQ-013, REQ-102 und REQ-103, ist nicht Teil dieses Designs; sie ist in `specs/features/audit/design.md` beschrieben und in `login`, `logout`, `users.ts` und `startup.ts` umgesetzt)
+Umsetzt: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009 (REQ-006 bis REQ-009 und die dafür nötigen Änderungen an REQ-001, REQ-003 und an bestehenden Funktionen stehen im Abschnitt "Kontosicherheit" am Ende; die Protokollierung von Anmeldeereignissen und Benutzeränderungen, REQ-013, REQ-102 und REQ-103, ist nicht Teil dieses Designs; sie ist in `specs/features/audit/design.md` beschrieben und in `login`, `logout`, `users.ts` und `startup.ts` umgesetzt)
 
 Entscheidungen: ADR 0002 (Datenbankzugriff mit `pg`), ADR 0003 (Login und Sitzungen).
 
@@ -26,7 +26,8 @@ Entscheidungen: ADR 0002 (Datenbankzugriff mit `pg`), ADR 0003 (Login und Sitzun
 | `/anmeldung` | Anmeldeformular; mit gültiger Sitzung Weiterleitung nach `/` bzw. `/passwort-aendern` | öffentlich |
 | `/` (`(geschuetzt)/page.tsx`) | Startseite (bestehend, verschoben) | alle Rollen, kein ausstehender Passwortwechsel |
 | `/passwort-aendern` | Pflicht-Passwortwechsel, mit Abmelden | nur Benutzer mit ausstehendem Wechsel; andere → `/` |
-| `/benutzer` (`(geschuetzt)/benutzer`) | Liste, Anlegen, Rolle ändern, Deaktivieren | `admin` |
+| `/benutzer` (`(geschuetzt)/benutzer`) | Liste, Anlegen, Rolle ändern, Deaktivieren, Passwort zurücksetzen, Reaktivieren | `admin` |
+| `/konto` (`(geschuetzt)/konto`) | Mein Konto: eigenes Passwort ändern (REQ-007) | alle Rollen, kein ausstehender Wechsel |
 | `/keine-berechtigung` (`(geschuetzt)/keine-berechtigung`) | Hinweis "Keine Berechtigung für diese Seite." | alle angemeldeten |
 | Server Action `abmelden` | im Kopf der geschützten Seiten und auf `/passwort-aendern` | angemeldete, auch mit ausstehendem Wechsel |
 | `GET /api/sitzung` | Datenschnittstelle: aktueller Benutzer | alle Rollen, kein ausstehender Wechsel |
@@ -44,10 +45,10 @@ src/lib/auth/roles.ts                 Role, ROLLEN_*, authorize()
 src/lib/auth/validation.ts            normalizeEmail, isValidEmail, isPasswordLongEnough, parseRole
 src/lib/auth/password.ts              hashPassword, verifyPassword, verifyDummy
 src/lib/auth/lockout.ts               evaluateAttempt() (rein)
-src/lib/auth/session.ts               createSession, resolveSession, endSession, isSessionAlive, isWellFormedToken
+src/lib/auth/session.ts               createSession, resolveSession, endSession, endOtherSessions, isSessionAlive, isWithinMaxAge, isSessionValid, isWellFormedToken
 src/lib/auth/login.ts                 login()
 src/lib/auth/access.ts                checkAccess()
-src/lib/auth/users.ts                 listUsers, createUser, changeRole, deactivateUser, changeInitialPassword
+src/lib/auth/users.ts                 listUsers, createUser, changeRole, deactivateUser, changeInitialPassword, resetPassword, reactivateUser, changeOwnPassword
 src/lib/auth/messages.ts              alle Meldungstexte (Deutsch)
 src/lib/startup.ts                    shouldRunStartup, readAdminConfig, startup
 src/app/layout.tsx                    Root-Layout ohne Sitzung (bestehend)
@@ -60,6 +61,7 @@ src/app/passwort-aendern/{page.tsx,actions.ts,form.tsx}
 src/app/(geschuetzt)/layout.tsx       requireRole + Kopf
 src/app/(geschuetzt)/page.tsx         Startseite (aus src/app/page.tsx verschoben)
 src/app/(geschuetzt)/benutzer/{page.tsx,actions.ts,forms.tsx}
+src/app/(geschuetzt)/konto/{page.tsx,actions.ts,form.tsx}
 src/app/(geschuetzt)/keine-berechtigung/page.tsx
 src/app/api/sitzung/route.ts
 ```
@@ -110,7 +112,7 @@ Konstante `SITZUNG_INAKTIV_MS = 8 * 60 * 60 * 1000`.
 - `isSessionAlive(lastActivity: Date, now: Date): boolean` ⇔ `now - lastActivity < 8 h`.
 - `isWellFormedToken(s: string): boolean`: genau 43 Zeichen base64url.
 - `createSession(client, userId, now): Promise<string>`: Token erzeugen, Hash speichern, Token zurückgeben.
-- `resolveSession(token: string | undefined, now: Date): Promise<SessionUser | null>`: Token fehlt oder ungültig geformt → `null` ohne Datenbankzugriff. Sonst Zeile mit Benutzer laden; Benutzer inaktiv oder Sitzung nicht mehr lebendig → Zeile löschen, `null`; sonst `last_activity = now` und Benutzer zurückgeben.
+- `resolveSession(token: string | undefined, now: Date): Promise<SessionUser | null>`: Token fehlt oder ungültig geformt → `null` ohne Datenbankzugriff. Sonst Zeile mit Benutzer laden; Benutzer inaktiv, Sitzung nicht mehr lebendig oder Höchstdauer erreicht (REQ-009, siehe "Kontosicherheit") → Zeile löschen, `null`; sonst `last_activity = now` und Benutzer zurückgeben.
 - `endSession(token: string | undefined): Promise<void>`: Zeile löschen, falls vorhanden; idempotent.
 
 ### Anmeldung (`src/lib/auth/login.ts`)
@@ -263,7 +265,7 @@ Konfiguration (Umgebung, nie im Repo): `DATABASE_URL` (Pflicht), `IPMS_ADMIN_EMA
 | Neues Passwort zu kurz | `isPasswordLongEnough` | Meldung, Pflicht bleibt | REQ-005, 13 |
 | Neues Passwort gleich dem bisherigen | `verifyPassword(neu, alterHash)` | Meldung, Pflicht bleibt | REQ-005, 14 |
 | Abmelden und erneut anmelden mit ausstehendem Wechsel | `must_change_password` in der Datenbank, nicht in der Sitzung | erneut zu `/passwort-aendern` | REQ-005, 15 |
-| `/passwort-aendern` ohne ausstehenden Wechsel (freiwilliger Wechsel ist ausgeschlossen) | `user.mustChangePassword` falsch | Seite → `redirect('/')`, Action lehnt ab | REQ-005 |
+| `/passwort-aendern` ohne ausstehenden Wechsel (der freiwillige Wechsel läuft über `/konto`, REQ-007) | `user.mustChangePassword` falsch | Seite → `redirect('/')`, Action lehnt ab | REQ-005 |
 | Datenbank im Betrieb nicht erreichbar | `DatabaseUnavailableError` | nie als angemeldet werten (fail closed); Anmeldung: Meldung "derzeit nicht möglich"; Seiten und Actions: deutsche Fehlerseite `error.tsx`/`global-error.tsx`; API: 503; Rollback, nichts geändert; Protokoll mit Kontext (Operation, Fehlercode), ohne Passwörter und Tokens | REQ-001, 8 |
 | Angemeldeter Benutzer ruft `/anmeldung` auf | `checkAccess` liefert `ok` bzw. `password_change_required` | Weiterleitung nach `/` bzw. `/passwort-aendern` | REQ-001, 1; REQ-005, 10 |
 | Server Action von fremder Herkunft (CSRF) | Next.js vergleicht `Origin` mit `Host`; `SameSite=Lax` | Anfrage abgebrochen, nichts geändert | REQ-003, 3 |
@@ -291,7 +293,7 @@ Konfiguration (Umgebung, nie im Repo): `DATABASE_URL` (Pflicht), `IPMS_ADMIN_EMA
 | Umgehung der Prüfung über Proxy-Matcher, Layout bei Client-Navigation oder direkt aufgerufene Server Action | verbindliche Prüfung in jeder Seite, jedem geschützten Layout, jeder Action und Route (`requireRole`), zusätzlich Rollenprüfung in `src/lib/auth/users.ts`; Vertragstest auf Aufruf in allen Dateien ohne Ausnahmen außer `/anmeldung` | – |
 | Ausfall der Datenbank als Hintertür | jeder DB-Fehler führt zu Verweigerung (fail closed), nie zu "angemeldet" | – |
 | Rechteausweitung über manipulierte Formularfelder (`rolle`, `benutzerId`) | `parseRole` gegen feste Liste, `benutzerId` als positive Ganzzahl, DB-`CHECK` auf Rolle; Rolle des Handelnden immer aus der DB, nie aus dem Formular | – |
-| Aussperren aller Admins | Regel "letzter aktiver Admin" unter Zeilensperre | Admin kann sich mit vergessenem Passwort aussperren; kein Zurücksetzen in der Spec |
+| Aussperren aller Admins | Regel "letzter aktiver Admin" unter Zeilensperre | Ein anderer Admin kann das Passwort zurücksetzen (REQ-006); hat die Installation nur einen Admin und vergisst er sein Passwort, hilft nur ein Eingriff in die Datenbank |
 | SQL-Injection | ausschließlich parametrisierte Abfragen | – |
 | Startpasswort in Protokollen | feste Meldungstexte, Eigenschaftstest auf Nichtvorkommen; `pg`-Fehler ohne Parameter, `DATABASE_URL` ohne Passwortteil protokolliert | Startpasswort bleibt in der Umgebung lesbar, bis der Betreiber es entfernt (nach erstem Start nicht mehr nötig) |
 | Ressourcenerschöpfung durch viele Anmeldeversuche (scrypt 32 MiB, ~100 ms) | Body-Limit der Server Actions (1 MB Standard) | Kein Limit gleichzeitiger Anmeldungen; für Teamgröße akzeptiert |
@@ -336,4 +338,139 @@ Mit fast-check; teure Eigenschaften (scrypt, Datenbank) mit kleiner `numRuns` (1
 Keine.
 
 ## Offene Fragen
-Keine. Die früheren Fragen sind entschieden (siehe "Entscheidungen aus der Analyse") bzw. in spec.md unter "Nicht Teil dieses Features" eingetragen (Bestätigungsfeld, Reaktivieren).
+Keine. Die früheren Fragen sind entschieden (siehe "Entscheidungen aus der Analyse") bzw. in spec.md unter "Nicht Teil dieses Features" eingetragen (Bestätigungsfeld). Reaktivieren ist seit 2026-12-15 Teil des Features (REQ-008).
+
+## Kontosicherheit (REQ-006 bis REQ-009, 2026-12-15)
+
+Umsetzt: REQ-006, REQ-007, REQ-008, REQ-009; Änderungen an REQ-001, 6 und REQ-003, 1.
+
+### Ansatz
+Drei neue Funktionen in `src/lib/auth/users.ts` (`resetPassword`, `reactivateUser`, `changeOwnPassword`), je eine Transaktion mit Zeilensperre auf dem Zielbenutzer und Protokolleintrag in derselben Transaktion (Muster wie `deactivateUser` bzw. `changeInitialPassword`, Fehler beim Eintrag → `AuditWriteError` → Rollback → `MELDUNG_AUDIT.nichtProtokolliert`). Der eigene Passwortwechsel nutzt für falsche aktuelle Passwörter dieselbe reine Sperrlogik `evaluateAttempt` und dieselben Spalten `failed_attempts`/`locked_until` wie die Anmeldung; damit zählen beide Arten von Fehlversuchen gemeinsam. Die Höchstdauer prüft `resolveSession` über die bereits vorhandene Spalte `sessions.created_at`. `login` prüft unter der Zeilensperre zusätzlich, dass der Passwort-Hash seit der (außerhalb der Sperre laufenden) scrypt-Prüfung unverändert ist; so entsteht keine Sitzung mit einem Passwort, das gerade zurückgesetzt oder geändert wurde (REQ-006, 14; REQ-007, 17).
+
+Oberfläche: `/benutzer` bekommt je Zeile "Passwort zurücksetzen" (aufklappbar wie "Stornieren" bei Fristen, Passwortfeld, nicht für das eigene Konto; dort Link "Eigenes Passwort ändern" auf `/konto`) und für deaktivierte Konten "Reaktivieren". Neue Seite `/konto` ("Mein Konto") unter `(geschuetzt)` mit dem Formular "Passwort ändern" (Felder "Aktuelles Passwort", "Neues Passwort (mindestens 12 Zeichen)"); im Kopf aller geschützten Seiten ein Link "Mein Konto" neben "Abmelden". Keine Rückfrage nach REQ-137 für Zurücksetzen und Reaktivieren: Das Zurücksetzen verlangt die Eingabe eines Passworts, das Reaktivieren ist umkehrbar; REQ-137 bleibt unverändert.
+
+**Migration: keine.** `sessions.created_at` (`timestamptz NOT NULL`) gibt es seit `0001_auth.sql`; `createSession` setzt es beim Anmelden auf `now`. Bestehende Sitzungen haben also schon ihren echten Anmeldezeitpunkt (Annahme in REQ-009 erfüllt, keine Datenänderung). Die Protokolleinträge nutzen vorhandene Aktionen (`password_changed`, `updated`, `account_locked`), der `CHECK` auf `audit_log.action` bleibt unverändert.
+
+### Schnittstellen und Verträge
+
+`src/lib/auth/session.ts`:
+```ts
+export const SITZUNG_HOECHSTDAUER_MS = 7 * 24 * 60 * 60 * 1000;
+/** wahr ⇔ now - createdAt < 7 Tage; an der Grenze (genau 7 Tage) beendet. */
+export function isWithinMaxAge(createdAt: Date, now: Date): boolean;
+/** isSessionAlive(lastActivity, now) && isWithinMaxAge(createdAt, now); von resolveSession benutzt (E11). */
+export function isSessionValid(createdAt: Date, lastActivity: Date, now: Date): boolean;
+/** Löscht alle Sitzungen des Benutzers außer der zu `keepToken`; fehlt oder ist `keepToken` ungültig geformt, werden alle gelöscht (sicherer Standard). Liefert die Zahl gelöschter Zeilen. Client des Aufrufers (dessen Transaktion). */
+export async function endOtherSessions(client: ClientBase, userId: number, keepToken: string | undefined): Promise<number>;
+```
+- `resolveSession`: liest zusätzlich `s.created_at`; gelöscht und `null`, wenn `!active || !isSessionValid(created_at, last_activity, now)`. `isSessionAlive` bleibt unverändert (Eigenschaft E3).
+
+`src/lib/auth/login.ts` (Änderung):
+- `LockRow` um `password_hash` ergänzt. Ist in der Transaktion `row.password_hash !== user.password_hash`, dann: Eintrag `login_failed`, Zähler und Sperre unverändert, `{ ok: false }` (das Passwort war zum Zeitpunkt der Prüfung richtig, daher kein Fehlversuch).
+- Aufräumen bei erfolgreicher Anmeldung: `DELETE FROM sessions WHERE user_id = $1 AND (last_activity <= $2 OR created_at <= $3)` mit `$3 = now - SITZUNG_HOECHSTDAUER_MS`.
+
+`src/lib/auth/users.ts` (Rückgabe `Result` wie bisher):
+```ts
+export async function resetPassword(actor: SessionUser, userId: unknown, newPassword: unknown, now?: Date): Promise<Result>;
+export async function reactivateUser(actor: SessionUser, userId: unknown, now?: Date): Promise<Result>;
+export async function changeOwnPassword(
+  user: SessionUser,
+  sessionToken: string | undefined,
+  input: { current: unknown; next: unknown },
+  now?: Date,
+): Promise<Result>;
+```
+- `resetPassword`: `requireAdmin(actor)` → `parseUserId` (sonst `benutzerNichtGefunden`) → `id === actor.id` → `eigenesPasswortZuruecksetzen` → `isPasswordLongEnough` (sonst `passwortZuKurz`) → `hashPassword` außerhalb der Transaktion → Transaktion `resetPassword`: `SELECT id, email FROM users WHERE id = $1 FOR UPDATE` (fehlt → `benutzerNichtGefunden`); `UPDATE users SET password_hash = $2, must_change_password = true, failed_attempts = 0, locked_until = NULL WHERE id = $1`; `DELETE FROM sessions WHERE user_id = $1`; `recordAudit` mit `action: "password_changed"`, `actor: actorFromUser(actor)`, `objectType: "user"`, `objectId: id`, `objectLabel: email`, `changes: []`. `active` wird nicht angefasst (REQ-006, 7). `.catch(auditFehler)`.
+- `reactivateUser`: `requireAdmin` → `parseUserId` → Transaktion `reactivateUser`: `SELECT id, email, active … FOR UPDATE` (fehlt → `benutzerNichtGefunden`; schon aktiv → `{ ok: true }` ohne Schreiben und ohne Eintrag); `UPDATE users SET active = true WHERE id = $1`; `recordChange(before { Status: "deaktiviert" }, after { Status: "aktiv" })`. Rolle, Passwort, `must_change_password`, `failed_attempts`, `locked_until` unverändert. Keine Admin-Sperre nötig: Reaktivieren erhöht die Zahl aktiver Admins nur.
+- `changeOwnPassword`, Reihenfolge (die ersten vier Schritte ohne Datenbank und ohne Zählung):
+  1. `authorize(user, ROLLEN_ALLE)` nicht `ok` (ausstehender Wechsel) → `ForbiddenError`.
+  2. `current` kein String oder leer → `aktuellesPasswortFehlt`.
+  3. `next` kein String oder zu kurz → `passwortZuKurz`.
+  4. `next === current` → `passwortGleich`. Der Stringvergleich genügt: Ist `current` richtig, gleicht `next` dem gespeicherten Passwort; ist `current` falsch, verrät die Meldung nichts, weil beide Werte vom Benutzer selbst stammen.
+  5. Transaktion `changeOwnPassword`: `SELECT password_hash, failed_attempts, locked_until FROM users WHERE id = $1 AND active AND NOT must_change_password FOR UPDATE`; keine Zeile → `ForbiddenError`.
+  6. Gesperrt (`locked_until !== null && now < locked_until`) → `passwortwechselGesperrt`, nichts schreiben, nichts zählen.
+  7. `correct = await verifyPassword(current, password_hash)` unter der Sperre; `decision = evaluateAttempt(state, correct, now)`.
+  8. Nicht erlaubt: `UPDATE users SET failed_attempts, locked_until`; entsteht dabei eine Sperre, `recordAudit(account_locked)` mit `actor: actorFromUser(user)` und demselben Objekt wie in `login` (`objectType: "login"`, ohne ID) und Rückgabe `passwortwechselGesperrt`, sonst `aktuellesPasswortFalsch`. Die Transaktion wird mit dem Fehlversuch festgeschrieben.
+  9. Erlaubt: `hashPassword(next)`; `UPDATE users SET password_hash = $2, failed_attempts = 0, locked_until = NULL WHERE id = $1`; `endOtherSessions(client, user.id, sessionToken)`; `recordAudit(password_changed)` mit `actor` und Objekt = Benutzer selbst, `changes: []`; `{ ok: true }`.
+  10. `.catch(auditFehler)`: Rollback, `nichtProtokolliert`.
+
+Server Actions (Formularfelder, Rückgabe `{ fehler?: string; erfolg?: string }`):
+| Action | Datei | Felder | Prüfung | Erfolg |
+|---|---|---|---|---|
+| `passwortZuruecksetzen` | `(geschuetzt)/benutzer/actions.ts` | `benutzerId`, `startpasswort` | `requireRole(ROLLEN_ADMIN)` | `revalidatePath('/benutzer')`, `{ erfolg: MELDUNG.passwortZurueckgesetzt }` |
+| `reaktivieren` | `(geschuetzt)/benutzer/actions.ts` | `benutzerId` | `requireRole(ROLLEN_ADMIN)` | `revalidatePath('/benutzer')` |
+| `eigenesPasswortAendern` | `(geschuetzt)/konto/actions.ts` | `aktuellesPasswort`, `neuesPasswort` | `requireRole(ROLLEN_ALLE)`, Token über `readSessionToken()` | `{ erfolg: MELDUNG.passwortGeaendert }` |
+`VerwaltungZustand` bekommt das optionale Feld `erfolg`. Passwortfelder werden nie in den Zustand zurückgegeben. `/konto/page.tsx` ruft `requireRole(ROLLEN_ALLE)` (Vertragstest `guard-coverage` greift automatisch).
+
+Neue Meldungstexte in `MELDUNG` (Art. 14):
+- `aktuellesPasswortFehlt`: "Bitte geben Sie Ihr aktuelles Passwort ein."
+- `aktuellesPasswortFalsch`: "Das aktuelle Passwort ist falsch."
+- `passwortwechselGesperrt`: "Das Passwort kann nach mehreren Fehlversuchen vorübergehend nicht geändert werden. Bitte versuchen Sie es später erneut."
+- `passwortGeaendert`: "Ihr Passwort wurde geändert. Ihre anderen Sitzungen wurden beendet."
+- `passwortZurueckgesetzt`: "Das Passwort wurde zurückgesetzt. Die Person muss es bei der nächsten Anmeldung ändern."
+- `eigenesPasswortZuruecksetzen`: "Ihr eigenes Passwort ändern Sie unter „Mein Konto“."
+
+### Fehlerbehandlung
+| Fehlerfall | Erkennung | Reaktion | REQ |
+|---|---|---|---|
+| Startpasswort beim Zurücksetzen zu kurz | `isPasswordLongEnough` | `passwortZuKurz`, keine DB-Änderung | REQ-006, 8 |
+| Zielbenutzer existiert nicht (Zurücksetzen, Reaktivieren) | `parseUserId` oder 0 Zeilen unter `FOR UPDATE` | `benutzerNichtGefunden`, nichts geändert | REQ-006, 9; REQ-008, 5 |
+| Admin setzt eigenes Passwort zurück | `id === actor.id` | `eigenesPasswortZuruecksetzen`, nichts geändert | REQ-006, 10 |
+| Nicht-Admin oder Admin mit ausstehendem Wechsel ruft Zurücksetzen/Reaktivieren | `requireRole(ROLLEN_ADMIN)` in der Action, `requireAdmin` in lib | Umleitung `/keine-berechtigung` bzw. `/passwort-aendern`; lib wirft `ForbiddenError`; nichts geändert | REQ-006, 11; REQ-008, 6 |
+| Konto beim Reaktivieren schon aktiv | `active = true` unter Sperre | `{ ok: true }`, kein Schreiben, kein Eintrag | REQ-008, 4 |
+| Aktuelles Passwort leer | Typ-/Leerprüfung vor DB | `aktuellesPasswortFehlt`, nicht gezählt | REQ-007, 11 |
+| Neues Passwort zu kurz | `isPasswordLongEnough` vor DB | `passwortZuKurz`, nicht gezählt | REQ-007, 12 |
+| Neues Passwort gleich dem aktuellen | Stringvergleich vor DB | `passwortGleich`, nicht gezählt | REQ-007, 13 |
+| Aktuelles Passwort falsch | `verifyPassword` falsch unter Sperre | `evaluateAttempt` zählt, festgeschrieben; `aktuellesPasswortFalsch` | REQ-007, 6 und 7 |
+| Fünfter Fehlversuch in Folge (Anmeldung und Passwortwechsel gemischt) | `evaluateAttempt` setzt `lockedUntil` | Sperre 15 min, Eintrag `account_locked`, `passwortwechselGesperrt`; laufende Sitzung bleibt | REQ-007, 8 |
+| Passwortwechsel während der Sperre | `now < locked_until` | `passwortwechselGesperrt`, nichts gezählt, nichts geschrieben | REQ-007, 9 |
+| Ausstehender Pflicht-Wechsel ruft `/konto` oder `eigenesPasswortAendern` | `requireRole` → `password_change_required`; lib `authorize` → `ForbiddenError` | Umleitung `/passwort-aendern`, nichts geändert | REQ-007, 2 |
+| Protokolleintrag scheitert (Zurücksetzen, Reaktivieren, Passwort geändert, Konto gesperrt) | `AuditWriteError` aus `recordAudit` | Rollback (Passwort, Pflicht, Sitzungen, Zähler, Sperre, `active` unverändert), `MELDUNG_AUDIT.nichtProtokolliert` | REQ-006, 12; REQ-007, 14; REQ-008, 7 |
+| Datenbank nicht erreichbar | `DatabaseUnavailableError` | Rollback, Action wirft weiter → `error.tsx` mit deutscher Meldung; nichts geändert | REQ-006, 13; REQ-007, 15; REQ-008, 8 |
+| Zwei gleichzeitige eigene Passwortwechsel | `FOR UPDATE` serialisiert; der zweite prüft gegen den neuen Hash | höchstens einer angenommen; der zweite gilt als falsches aktuelles Passwort und zählt | REQ-007, 16 |
+| Anmeldung mit bisherigem Passwort gleichzeitig mit Zurücksetzen oder eigenem Wechsel | `login`: Hash unter `FOR UPDATE` erneut verglichen; Zurücksetzen bzw. Wechsel löscht Sitzungen unter derselben Zeilensperre | Kommt die Anmeldung zuerst, löscht der Vorgang ihre Sitzung; kommt der Vorgang zuerst, lehnt `login` ab (einheitliche Meldung, nicht gezählt) | REQ-006, 14; REQ-007, 17 |
+| Sitzung 7 Tage oder älter | `isWithinMaxAge` falsch in `resolveSession` | Zeile löschen, wie nicht angemeldet (Seite → `/anmeldung`, API → 401), kein Eintrag "Abmeldung" | REQ-009, 2 |
+| Token fehlt beim eigenen Wechsel (sollte nach `requireRole` nicht vorkommen) | `endOtherSessions` mit ungültigem `keepToken` | alle Sitzungen des Benutzers gelöscht (sicherer Standard) | REQ-007, 3 |
+
+### Sicherheit
+Eingaben von außen sind `benutzerId`, `startpasswort`, `aktuellesPasswort`, `neuesPasswort`; geprüft wie bisher (`parseId`, Typ, Länge), Rolle des Handelnden immer aus der Sitzung. Das aktuelle Passwort schützt vor Übernahme über eine fremde offene Sitzung; dass falsche Eingaben gegen dieselbe Sperre zählen, verhindert unbegrenztes Raten darüber. Zurücksetzen und eigener Wechsel beenden Sitzungen, die mit dem alten Passwort entstanden sein können, und `login` prüft den Hash unter Sperre erneut, damit kein Wettlauf eine solche Sitzung übrig lässt. Passwörter erscheinen nie in Einträgen (`changes: []`, Feldnamensperre in `recordAudit`), Meldungen (feste Texte) oder Formularzuständen. Die Höchstdauer begrenzt den Wert eines entwendeten Sitzungs-Tokens auf 7 Tage. Restrisiken: Ein Angreifer, der die E-Mail kennt, kann durch Fehlanmeldungen auch den Passwortwechsel des echten Benutzers für 15 Minuten sperren (wie bisher bei der Anmeldung); ein Admin kann jedes andere Konto übernehmen, indem er dessen Passwort zurücksetzt (gewollt, protokolliert); die einzige Admin-Person einer Installation kann ihr vergessenes Passwort nicht ohne Datenbankeingriff ersetzen.
+
+### Test-Eigenschaften
+Nur Zeitlogik eigenschaftsbasiert (CLAUDE.md):
+- **E10 (REQ-009, 1 und 2):** Für alle Zeitpunkte `c ≤ n` gilt `isWithinMaxAge(c, n)` genau dann, wenn `n - c < 7 × 24 h`; an der Grenze `n - c = 7 × 24 h` ist die Sitzung beendet.
+- **E11 (REQ-001, 6; REQ-009, 1):** Für alle `c ≤ a ≤ n` (Anmeldung, letzte Aktivität, jetzt) gilt: Die Sitzung besteht genau dann, wenn `n - a < 8 h` und `n - c < 7 Tage`. Geprüft an `isSessionValid`, die `resolveSession` aufruft.
+- Die gemeinsame Zählung von Fehlversuchen (REQ-007, 7) ist durch E2 für `evaluateAttempt` abgedeckt; die Verwendung in `changeOwnPassword` belegen Integrationstests.
+
+### Verfassungs-Check
+- [x] Einfachheit (Art. 7): keine neue Abhängigkeit, keine Migration, keine neue Aktion im Protokoll; Wiederverwendung von `evaluateAttempt`, `recordAudit`/`recordChange`, `withTransaction`, `requireRole`. Neu nur `isWithinMaxAge`, `isSessionValid` und `endOtherSessions`, jede mit eigenem Grund (Zeitregel testbar, Löschen außer aktueller Sitzung braucht den privaten Token-Hash).
+- [x] Echt vor Attrappe (Art. 6): alle Integrationstests gegen echtes PostgreSQL und echtes scrypt; Protokollfehler über das vorhandene `db.failAuditInserts()`, Wettläufe über echte Zeilensperren.
+- [x] Sicher als Standard (Art. 8): Bedrohungsbetrachtung oben.
+- [x] Ehrlich scheitern (Art. 9): jedes FALLS-Kriterium von REQ-006 bis REQ-009 hat eine Zeile.
+- [x] Vertraulichkeit (Art. 11): serverseitige Prüfung in Action und lib; Passwörter nur als scrypt-Hash.
+- [x] Nachvollziehbarkeit (Art. 12): Zurücksetzen, Reaktivieren, eigener Wechsel und Sperre werden in derselben Transaktion protokolliert.
+- [x] Deutsche Oberfläche (Art. 14): Texte oben.
+- [x] Prüfungen nicht abgeschwächt (Art. 10): bestehende Tests zu REQ-001, 6 werden um die Höchstdauer ergänzt, nicht gelockert.
+
+### Aufgaben
+
+Stand 2026-12-15: alle Aufgaben erledigt, REQ-006 bis REQ-009 `active`.
+
+**Tests zuerst** (jeder Testname nennt die ID mit Kriterium, z. B. `REQ-006: [3] …`):
+1. Unit/Eigenschaft `tests/unit/auth/session.property.test.ts`: E10, E11 (REQ-009, 1 und 2; REQ-001, 6). Unit `tests/unit/auth/session.test.ts`: Grenzen genau 7 Tage und 7 Tage − 1 ms.
+2. Integration `tests/integration/auth/session.test.ts`: `resolveSession` mit `created_at = now − 7 d` und `last_activity = now − 1 min` → `null`, Zeile gelöscht (REQ-009, 2); `created_at = now − 7 d + 1 ms` → Benutzer (REQ-009, 1); erneute Anmeldung danach ergibt lebende Sitzung (REQ-009, 3); `login` räumt Sitzungen ≥ 7 Tage desselben Benutzers auf.
+3. Integration `tests/integration/auth/password-reset.test.ts` (REQ-006): [1] Anmeldung mit neuem Startpasswort gelingt, mit altem nicht; [2] `login` liefert `mustChangePassword: true`; [3] alle Sitzungen des Ziels gelöscht, Sitzung des Admins bleibt; [4] gesperrtes Konto und Konto mit 3 Fehlversuchen → `failed_attempts = 0`, `locked_until = null`, Anmeldung sofort möglich; [7] deaktiviertes Ziel bleibt deaktiviert, Hash geändert; [8] 11 Zeichen abgelehnt, nichts geändert; [9] unbekannte und ungültige ID; [10] eigene ID abgelehnt mit Hinweistext; [11] Handelnder `lesen`, `bearbeiter`, Admin mit ausstehendem Wechsel → `ForbiddenError`, nichts geändert.
+4. Integration `tests/integration/auth/own-password.test.ts` (REQ-007, REQ-003, 1): [1] Wechsel gelingt für `lesen`, `bearbeiter`, `admin` (zugleich REQ-003, 1 und REQ-007, 2); [3] zwei weitere Sitzungen gelöscht, aktuelle bleibt; [6] falsches aktuelles Passwort → Meldung, Hash unverändert; [7] `failed_attempts` steigt, gemischte Folge Anmeldung/Wechsel sperrt beim fünften; [8] fünfter Fehlversuch → Sperre, Meldung Sperre; [9] während der Sperre auch mit richtigem Passwort abgelehnt, Zähler unverändert; [10] richtiger Wechsel setzt Zähler auf 0; [11] [12] [13] Eingabefehler, Zähler unverändert; [16] zwei gleichzeitige Wechsel (`Promise.all`) → genau einer `ok`; Handelnder mit ausstehendem Wechsel → `ForbiddenError`.
+5. Integration `tests/integration/auth/reactivate.test.ts` (REQ-008): [1] Anmeldung nach Reaktivieren gelingt; [2] Rolle, Hash, `must_change_password` unverändert; [4] aktives Konto → `ok`, kein Eintrag; [5] unbekannte ID; [6] Nicht-Admin → `ForbiddenError`.
+6. Integration `tests/integration/auth/login.test.ts` (REQ-006, 14; REQ-007, 17): deterministischer Wettlauf: Testverbindung hält `FOR UPDATE` auf der Benutzerzeile, `login` mit altem Passwort starten, warten bis es auf die Sperre wartet (`pg_stat_activity.wait_event_type = 'Lock'`), Hash ändern, `COMMIT` → `login` liefert `{ ok: false }`, keine Sitzung, `failed_attempts` unverändert. Zusätzlich je ein `Promise.all`-Lauf Zurücksetzen bzw. Wechsel gegen Anmeldung: danach keine Sitzung mit altem Passwort.
+7. Integration `tests/integration/audit/users-audit.test.ts` (Muster `db.failAuditInserts()`): REQ-006, 5 und 12; REQ-007, 4, 8 und 14 (beide Einträge); REQ-008, 3 und 7; REQ-006, 6 und REQ-007, 5: weder Passwort noch `scrypt$` in `audit_log` und in der abgefangenen Konsole.
+8. Integration `tests/integration/auth/db-unavailable.test.ts`: REQ-006, 13; REQ-007, 15; REQ-008, 8 → `DatabaseUnavailableError`.
+9. Akzeptanz `tests/acceptance/auth-kontosicherheit.spec.ts` (3 Kernabläufe): (a) Admin setzt Passwort eines angemeldeten Benutzers zurück → dessen Browser-Kontext landet bei `/anmeldung`, Anmeldung mit neuem Startpasswort führt zu `/passwort-aendern` (REQ-006, 1 bis 3); (b) Lesen-Benutzer ändert über "Mein Konto" sein Passwort → Bestätigung, zweiter Kontext abgemeldet, erster bleibt angemeldet (REQ-007, 1 bis 3; REQ-003, 1); (c) Admin deaktiviert und reaktiviert ein Konto → Anmeldung wieder möglich (REQ-008, 1).
+
+**Umsetzung:**
+1. `messages.ts`: neue Texte.
+2. `session.ts`: `SITZUNG_HOECHSTDAUER_MS`, `isWithinMaxAge`, `isSessionValid`, `endOtherSessions`; `resolveSession` liest `created_at` und nutzt `isSessionValid`.
+3. `login.ts`: `password_hash` unter Sperre vergleichen; Aufräumen um Höchstdauer ergänzen.
+4. `users.ts`: `resetPassword`, `reactivateUser`, `changeOwnPassword`.
+5. `(geschuetzt)/benutzer/{actions.ts,forms.tsx,page.tsx}`: Actions `passwortZuruecksetzen`, `reaktivieren`; Formulare `ZuruecksetzenFormular`, `ReaktivierenFormular`; Feld `erfolg` in `VerwaltungZustand`.
+6. `(geschuetzt)/konto/{page.tsx,actions.ts,form.tsx}` und Link "Mein Konto" in `(geschuetzt)/layout.tsx`.
+7. Gezielt die betroffenen Tests, dann `make check`; Status REQ-006 bis REQ-009 auf `active`, Eintrag in der Änderungshistorie. Optional im selben PR: Beschreibung von REQ-102 (Feature audit) um Zurücksetzen, Reaktivieren und eigenen Wechsel ergänzen (nur Text, die Kriterien stehen in REQ-006 bis REQ-008).

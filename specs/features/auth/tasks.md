@@ -88,6 +88,7 @@ Reihenfolge nach Art. 4: Vertrag → Integration → Akzeptanz → Eigenschaften
 | REQ-002 | 1: T2, T6, T7, T13 · 2: T2, T3, T7, T15 |
 | REQ-003 | 1: T2, T7, T8, T9, T15, T20 · 2: T7, T8, T15, T20 · 3: T2, T8, T15, T20 |
 | REQ-004 | 1: T8, T16, T26 · 2: T1, T8, T12, T16, T23 · 3: T8, T16, T23, T26 · 4: T8, T12, T16 · 5: T8, T16 · 6: T5, T16 · 7: T8, T9, T16 · 8: T8, T16, T26 |
+| REQ-006 bis REQ-009 | Aufgaben und Tests im Abschnitt "Kontosicherheit" in `design.md`; jeder Testname nennt ID und Kriterium |
 | REQ-005 | 1: T1, T4, T11, T25 · 2: T4 · 3: T4 · 4: T4, T18, T27 · 5: T4, T18, T26, T27 · 6: T4, T18, T23, T26, T27 · 7: T4, T18, T25 · 8: T4 · 9: T5, T14, T16 · 10: T2, T7, T9, T14, T16 · 11: T2, T3, T7, T9, T14 · 12: T9, T14, T16, T24 · 13: T9, T14, T16, T23 · 14: T9, T14, T24 · 15: T5, T9, T14 · 16: T4, T18 |
 
 Sicherheitsmaßnahmen ohne eigenes Kriterium: Ersetzen von Cookie und alter Sitzung bei der Anmeldung (T3), Header gegen Clickjacking (T3), Warnung bei `IPMS_COOKIE_SECURE=false` (T4), kein Passwort im Protokoll bei Anmeldefehlern (T5, T10; Überschneidung REQ-090, 2).

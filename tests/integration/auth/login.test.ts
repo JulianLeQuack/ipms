@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { login } from "../../../src/lib/auth/login";
 import { endSession } from "../../../src/lib/auth/session";
+import { changeOwnPassword, resetPassword } from "../../../src/lib/auth/users";
 import { startup } from "../../../src/lib/startup";
 import { captureConsole } from "../../support/console";
 import { setupTestDb } from "../../support/db";
+import { fixtureHash } from "../../support/fixture-hash";
 
 const db = setupTestDb();
 
@@ -227,5 +229,78 @@ describe("Anmeldung", () => {
     expect(value).toEqual({ ok: false });
     expect(output).not.toContain(probe);
     expect(await db.sessionCount()).toBe(0);
+  });
+});
+
+describe("Anmeldung gleichzeitig mit Passwortänderung (REQ-006, 14; REQ-007, 17)", () => {
+  async function waitForLockWait(holderPid: number): Promise<void> {
+    for (let i = 0; i < 200; i++) {
+      const { rows } = await db.pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'
+           AND query LIKE '%FROM users WHERE id = $1 FOR UPDATE%' AND pid <> $1`,
+        [holderPid],
+      );
+      if ((rows[0]?.n ?? 0) > 0) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw new Error("Anmeldung wartet nicht auf die Zeilensperre");
+  }
+
+  it("REQ-006: [14] REQ-007: [17] wird der Hash geändert, während die Anmeldung auf die Sperre wartet, entsteht keine Sitzung und kein Fehlversuch", async () => {
+    const user = await db.insertUser({ failedAttempts: 1 });
+    const holder = await db.pool.connect();
+    try {
+      await holder.query("BEGIN");
+      await holder.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [user.id]);
+      const { rows } = await holder.query<{ pid: number }>("SELECT pg_backend_pid() AS pid");
+      const pending = login(user.email, user.password, T0);
+      await waitForLockWait(rows[0]?.pid ?? 0);
+      await holder.query("UPDATE users SET password_hash = $2 WHERE id = $1", [
+        user.id,
+        fixtureHash("Ganz-neues-Passwort-1"),
+      ]);
+      await holder.query("COMMIT");
+      expect(await pending).toEqual({ ok: false });
+    } finally {
+      holder.release();
+    }
+    expect(await db.sessionCount(user.id)).toBe(0);
+    const row = await db.getUser(user.id);
+    expect(row?.failed_attempts).toBe(1);
+    expect(row?.locked_until).toBeNull();
+    const actions = (await db.auditEntries()).map((e) => e.action);
+    expect(actions).toEqual(["login_failed"]);
+  });
+
+  it("REQ-006: [14] gleichzeitiges Zurücksetzen und Anmelden mit altem Passwort hinterlässt keine alte Sitzung", async () => {
+    for (let i = 0; i < 3; i++) {
+      const admin = await db.insertUser({ role: "admin" });
+      const user = await db.insertUser();
+      await Promise.all([
+        login(user.email, user.password, T0),
+        resetPassword(db.asActor(admin), user.id, "Neues-Startpasswort-1", T0),
+      ]);
+      expect(await db.sessionCount(user.id)).toBe(0);
+    }
+  });
+
+  it("REQ-007: [17] gleichzeitiger eigener Passwortwechsel und Anmeldung mit altem Passwort: nur die ändernde Sitzung bleibt", async () => {
+    for (let i = 0; i < 3; i++) {
+      const user = await db.insertUser();
+      const first = await login(user.email, user.password, T0);
+      if (!first.ok) throw new Error("Anmeldung erwartet");
+      const [, result] = await Promise.all([
+        login(user.email, user.password, T0),
+        changeOwnPassword(
+          db.asActor(user),
+          first.token,
+          { current: user.password, next: "Neues-eigenes-Passwort-3" },
+          T0,
+        ),
+      ]);
+      expect(result).toEqual({ ok: true });
+      expect(await db.sessionCount(user.id)).toBe(1);
+    }
   });
 });

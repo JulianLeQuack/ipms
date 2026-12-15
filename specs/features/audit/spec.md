@@ -95,7 +95,7 @@ Akzeptanzkriterien:
 ### REQ-102: Änderungen an Benutzern protokollieren
 Status: active
 
-Das Anlegen von Benutzern, Rollenwechsel, Deaktivierungen, abgeschlossene Pflicht-Passwortwechsel und das Anlegen des ersten Admins beim Start erzeugen einen Protokolleintrag. Sie sind nur im Gesamtprotokoll unter dem Objekttyp "Benutzer" sichtbar. Artikel 12 nennt Benutzerkonten nicht; sie werden trotzdem protokolliert, weil Rollen und Kontostatus bestimmen, wer vertrauliche Daten sieht und ändert (Artikel 11), und eine Rechteausweitung ohne Eintrag nicht aufklärbar wäre.
+Das Anlegen von Benutzern, Rollenwechsel, Deaktivierungen, abgeschlossene Pflicht-Passwortwechsel und das Anlegen des ersten Admins beim Start erzeugen einen Protokolleintrag; ebenso das Zurücksetzen eines Passworts durch einen Admin, das Reaktivieren eines Kontos und der eigene Passwortwechsel (Kriterien dazu in REQ-006 bis REQ-008). Sie sind nur im Gesamtprotokoll unter dem Objekttyp "Benutzer" sichtbar. Artikel 12 nennt Benutzerkonten nicht; sie werden trotzdem protokolliert, weil Rollen und Kontostatus bestimmen, wer vertrauliche Daten sieht und ändert (Artikel 11), und eine Rechteausweitung ohne Eintrag nicht aufklärbar wäre.
 
 Akzeptanzkriterien:
 1. WENN ein Admin einen Benutzer anlegt, DANN SOLL das System einen Eintrag mit Aktion "angelegt", dem Admin als Benutzer, Zeitpunkt, dem angelegten Benutzer als Objekt sowie E-Mail, Rolle und Status als neuen Werten speichern.
@@ -190,3 +190,4 @@ Keine.
 | 2026-12-11 | Befunde der Analyse vor dem Code: REQ-102 neu Kriterium 12 (Aktion ohne Wertänderung erzeugt keinen Eintrag); REQ-103 neu Kriterium 9 (mehrfaches Abmelden nur ein Eintrag) mit Annahme; REQ-103 Satz zum Passwort im E-Mail-Feld abgeschwächt, Annahme zu Passwörtern in E-Mail-Form (Bezug REQ-013, 5 und REQ-090, 2); REQ-012 Annahmen zum Blättern und zum Benutzerfilter. Bestätigung durch Julian im PR | REQ-012, REQ-102, REQ-103 | |
 | 2026-12-11 | Umgesetzt und getestet, Status active | REQ-010, REQ-011, REQ-012, REQ-013, REQ-102, REQ-103, REQ-104 | |
 | 2026-12-14 | REQ-012 Kriterium 18: Filter nach betroffenem Konto (Größe S, Wunsch Julian) | REQ-012 | |
+| 2026-12-15 | REQ-102 Beschreibung: Zurücksetzen, Reaktivieren und eigener Passwortwechsel ergänzt (nur Text, Kriterien in REQ-006 bis REQ-008) | REQ-102 | |

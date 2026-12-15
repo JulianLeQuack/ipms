@@ -37,6 +37,9 @@ export default async function GeschuetztLayout({ children }: { children: ReactNo
               <span>{user.email}</span>
               <span className="konto-rolle">{ROLLEN_TITEL[user.role]}</span>
             </span>
+            <Link href="/konto" className="konto-link">
+              Mein Konto
+            </Link>
             <form action={abmelden}>
               <button type="submit">Abmelden</button>
             </form>

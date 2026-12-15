@@ -3,10 +3,14 @@ import { listAuditEntries } from "../../../src/lib/audit/read";
 import { createSession } from "../../../src/lib/auth/session";
 import {
   changeInitialPassword,
+  changeOwnPassword,
   changeRole,
   createUser,
   deactivateUser,
+  reactivateUser,
+  resetPassword,
 } from "../../../src/lib/auth/users";
+import { captureConsole } from "../../support/console";
 import { setupTestDb, type Role } from "../../support/db";
 
 const db = setupTestDb();
@@ -299,5 +303,147 @@ describe("Einträge überdauern deaktivierte Konten", () => {
     const own = result.seite.eintraege.filter((e) => e.objektId === id);
     expect(own.map((e) => e.aktion).sort()).toEqual(["created", "password_changed", "updated"]);
     expect(own.some((e) => e.benutzer === "kurzzeit@example.test")).toBe(true);
+  });
+});
+
+describe("Kontosicherheit protokollieren (REQ-006 bis REQ-008)", () => {
+  const START = "Zurueckgesetzt-Start-1";
+  const EIGENES_NEU = "Eigenes-Neues-Passwort-2";
+
+  async function session(userId: number) {
+    const client = await db.pool.connect();
+    try {
+      return await createSession(client, userId, T0);
+    } finally {
+      client.release();
+    }
+  }
+
+  it("REQ-006: [5] Zurücksetzen: 'Passwort geändert' mit Admin als Benutzer und Ziel als Objekt, ohne Werte", async () => {
+    const { row, actor } = await admin();
+    const target = await db.insertUser();
+    expect(await resetPassword(actor, target.id, START, T1)).toEqual({ ok: true });
+    const list = await entries();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      action: "password_changed",
+      actor_id: row.id,
+      actor_label: row.email,
+      object_type: "user",
+      object_id: target.id,
+      object_label: target.email,
+      changes: [],
+    });
+    expect(list[0]?.occurred_at.getTime()).toBe(T1.getTime());
+  });
+
+  it("REQ-007: [4] eigener Wechsel: 'Passwort geändert' mit Benutzer als Handelndem und Objekt", async () => {
+    const row = await db.insertUser({ role: "bearbeiter" });
+    const token = await session(row.id);
+    await changeOwnPassword(
+      db.asActor(row),
+      token,
+      { current: row.password, next: EIGENES_NEU },
+      T1,
+    );
+    const list = await entries();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      action: "password_changed",
+      actor_id: row.id,
+      object_type: "user",
+      object_id: row.id,
+      changes: [],
+    });
+  });
+
+  it("REQ-008: [3] Reaktivieren: Status deaktiviert → aktiv mit Admin als Benutzer", async () => {
+    const { row, actor } = await admin();
+    const target = await db.insertUser({ active: false });
+    await reactivateUser(actor, target.id, T1);
+    const list = await entries();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      action: "updated",
+      actor_id: row.id,
+      object_type: "user",
+      object_id: target.id,
+      object_label: target.email,
+    });
+    expect(list[0]?.changes).toEqual([{ feld: "Status", alt: "deaktiviert", neu: "aktiv" }]);
+  });
+
+  it("REQ-006: [6] REQ-007: [5] Passwörter erscheinen weder im Protokoll noch in der Konsole", async () => {
+    const { actor } = await admin();
+    const target = await db.insertUser();
+    const self = await db.insertUser();
+    const token = await session(self.id);
+    const captured = await captureConsole(async () => {
+      await resetPassword(actor, target.id, START, T1);
+      await changeOwnPassword(
+        db.asActor(self),
+        token,
+        { current: "Falsch-Geraten-12", next: EIGENES_NEU },
+        T1,
+      );
+      await changeOwnPassword(
+        db.asActor(self),
+        token,
+        { current: self.password, next: EIGENES_NEU },
+        T1,
+      );
+    });
+    const hashes = (await db.allUsers()).map((u) => u.password_hash);
+    const text = JSON.stringify(await entries()) + captured.output;
+    for (const secret of [
+      START,
+      EIGENES_NEU,
+      self.password,
+      "Falsch-Geraten-12",
+      ...hashes,
+      "scrypt$",
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("REQ-006: [12] REQ-007: [14] REQ-008: [7] Eintrag nicht speicherbar: Meldung, nichts geändert", async () => {
+    const { actor } = await admin();
+    const target = await db.insertUser({ failedAttempts: 2 });
+    const inactive = await db.insertUser({ active: false });
+    const self = await db.insertUser({ failedAttempts: 4 });
+    const selfToken = await session(self.id);
+    await session(target.id);
+    await session(self.id);
+    const usersBefore = await db.allUsers();
+    const sessionsBefore = await db.sessionCount();
+    await db.failAuditInserts();
+    try {
+      const fail = { ok: false, fehler: NICHT_PROTOKOLLIERT };
+      expect(await resetPassword(actor, target.id, START, T1)).toEqual(fail);
+      expect(await reactivateUser(actor, inactive.id, T1)).toEqual(fail);
+      expect(
+        await changeOwnPassword(
+          db.asActor(self),
+          selfToken,
+          { current: self.password, next: EIGENES_NEU },
+          T1,
+        ),
+      ).toEqual(fail);
+      // fünfter Fehlversuch würde sperren: Eintrag "Konto gesperrt" scheitert, Zähler bleibt
+      expect(
+        await changeOwnPassword(
+          db.asActor(self),
+          selfToken,
+          { current: "Falsch-Geraten-12", next: EIGENES_NEU },
+          T1,
+        ),
+      ).toEqual(fail);
+    } finally {
+      await db.restoreAuditInserts();
+    }
+    expect(await db.allUsers()).toEqual(usersBefore);
+    expect(await db.sessionCount()).toBe(sessionsBefore);
+    expect(await entries()).toHaveLength(0);
   });
 });
