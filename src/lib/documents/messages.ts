@@ -15,4 +15,7 @@ export const MELDUNG_DOKUMENTE = {
     "Die Datei konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.",
   akteNichtGefunden: "Akte nicht gefunden.",
   dokumentNichtGefunden: "Dokument nicht gefunden.",
+  nichtAnsehbar: "Dieses Dokument kann nicht im Browser angezeigt werden. Bitte herunterladen.",
+  textGekuerzt:
+    "Die Datei ist größer als 1 MB, es wird nur der Anfang gezeigt. Den ganzen Inhalt gibt es per Download.",
 } as const;

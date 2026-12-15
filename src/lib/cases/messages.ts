@@ -17,6 +17,8 @@ export const MELDUNG_AKTEN = {
   statusUngueltig: "Bitte einen gültigen Status wählen.",
   statusdatumUngueltig:
     "Das Statusdatum ist ungültig. Bitte ein gültiges Datum im Format TT.MM.JJJJ angeben.",
+  statusdatumZukunft: "Das Statusdatum darf nicht in der Zukunft liegen.",
+  statusHinweis: "„angemeldet“ setzt mindestens einen Beteiligten mit der Rolle Anmelder voraus.",
   erloschenNichtAngemeldet:
     "Eine erloschene Akte kann nicht wieder auf „angemeldet“ gesetzt werden.",
   nichtGefunden: "Akte nicht gefunden.",

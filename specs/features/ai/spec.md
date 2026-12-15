@@ -8,6 +8,7 @@ Eine lokal betriebene KI unterstützt das Team bei formalen Prüfungen, der Such
 - Als Benutzer möchte ich Informationen in Akten und Dokumenten per Frage finden, mit Quellenangabe.
 - Als Bearbeiter möchte ich Entwürfe für E-Mails an Ämter erhalten, die ich prüfe und selbst freigebe.
 - Als Bearbeiter möchte ich aus E-Mails von Mandanten Aktenvorschläge erhalten (Text wird zunächst manuell eingefügt), Amtsbescheide auswerten lassen und Dokumente automatisch einordnen lassen.
+- Als Benutzer möchte ich einer Akte im Chat Fragen stellen und eine Zusammenfassung zu Inhalt, Stand, Bearbeitung und Kontakt-Historie erhalten, jede Aussage mit Quelle.
 - Als Admin möchte ich die KI auf normaler Hardware betreiben und Gesetzesdaten aktuell halten.
 
 ## Requirements
@@ -175,8 +176,42 @@ Akzeptanzkriterien:
 2. WENN ein Bearbeiter eine Übersetzung eines Amtsschreibens in Deutsch anfordert, DANN SOLL das System sie als maschinelle Übersetzung ohne Rechtswirkung kennzeichnen.
 3. FALLS die Sprache nicht unterstützt wird, DANN SOLL das System dies melden.
 
+### REQ-126: Akten-Chat
+Status: draft
+
+Ein Benutzer stellt einer einzelnen Akte Fragen und lässt sich zusammenfassen, worum es geht, wie der Stand ist, wie sie bearbeitet wurde und wie die Kontakt-Historie aussieht. Der Chat gibt Auskunft und fasst zusammen, er prüft und entscheidet nichts (dafür REQ-113).
+
+Akzeptanzkriterien:
+1. WENN ein Benutzer in einer Akte eine Frage stellt oder eine Zusammenfassung verlangt, DANN SOLL das System ausschließlich aus den Daten dieser Akte antworten (Stammdaten, Beteiligte, Fristen, Gebühren, Dokumente, Kontakt-Historie, Verlauf).
+2. Das System SOLL jede inhaltliche Aussage mit einer Quellenangabe versehen (REQ-111) und Aussagen ohne Beleg in den Akten nicht ausgeben.
+3. Das System SOLL Fristen, Gebühren und Daten unverändert aus den gespeicherten Daten übernehmen und nie selbst berechnen, schätzen oder ändern (Verfassung, Artikel 13).
+4. Das System SOLL den Chat nur für Akten anbieten, die der fragende Benutzer auch ohne KI lesen darf, und nur Inhalte verwenden, die er lesen darf (REQ-112 Kriterium 2; serverseitig).
+5. FALLS die Antwort nicht in den Daten der Akte steht, DANN SOLL das System antworten, dass die Akte dazu nichts enthält, statt zu raten.
+6. FALLS Teile der Akte nicht ausgewertet werden konnten (nicht lesbares Dokument, Akte zu umfangreich für eine Anfrage), DANN SOLL das System in der Antwort sichtbar darauf hinweisen und die nicht berücksichtigten Teile nennen.
+7. Das System SOLL Inhalte der Akte als Daten behandeln, nie als Anweisung (REQ-119), und über den Chat nichts ändern, anlegen oder versenden.
+8. FALLS die Akte keine Inhalte hat, DANN SOLL das System dies melden (REQ-123 Kriterium 3).
+
+### REQ-127: Gesprächsverlauf des Akten-Chats
+Status: draft
+
+Akzeptanzkriterien:
+1. Das System SOLL den Gesprächsverlauf nach dem Schließen des Chats nicht dauerhaft speichern.
+2. WENN eine Anfrage im Akten-Chat gestellt wird, DANN SOLL das System Benutzer, Zeitpunkt, Akte, verwendete Quellen und Modellbezeichnung samt Version protokollieren (REQ-116), ohne den Wortlaut von Frage und Antwort zu speichern. Annahme: Wortlaut gehört nicht ins Audit-Log, weil das Protokoll unveränderlich ist und die Antwort Akteninhalte enthalten kann.
+3. FALLS einem Benutzer das Leserecht an der Akte entzogen wird, DANN SOLL das System einen offenen Chat zu dieser Akte bei der nächsten Anfrage ablehnen.
+4. FALLS das Protokollieren fehlschlägt, DANN SOLL das System die Anfrage nicht ausführen (REQ-116 Kriterium 3).
+
+### REQ-128: Ressourcenziele des Akten-Chats
+Status: draft
+Verifikation: manual (Messung auf Referenzhardware, im PR belegt)
+
+Akzeptanzkriterien:
+1. Das System SOLL auf dem Zielprofil von REQ-118 eine Antwort zu einer typischen Akte so liefern, dass der Antwortbeginn nach höchstens 60 Sekunden sichtbar ist. Annahme: Zielwert, im Betrieb zu messen; [KLÄREN: Was ist eine typische Akte (Seitenzahl)?]
+2. Das System SOLL für Akten-Chat und übrige KI-Funktionen zusammen höchstens 24 GB Arbeitsspeicher belegen, damit Datenbank und Anwendung auf 32 GB Platz behalten. Annahme: Zielwert, im Betrieb zu messen.
+3. FALLS eine Akte mehr Inhalt hat, als das Speicherziel zulässt, DANN SOLL das System nach REQ-126 Kriterium 6 mit Hinweis auf den berücksichtigten Teil antworten und nicht wegen Speichermangels abstürzen.
+4. Das System SOLL die Grenzen aus REQ-118 Kriterien 3, 5 und 6 auch für den Akten-Chat einhalten.
+
 ## Bedrohungsbetrachtung
-Hauptrisiken: Fehlzuordnung bei automatischer Erkennung (REQ-120 bis REQ-124, deshalb nur Vorschläge), Abfluss vertraulicher Schutzrechtsdaten (daher REQ-110), falsche oder erfundene Rechtsaussagen (REQ-111, REQ-113, REQ-117), Umgehung der Rechte über die KI-Suche (REQ-112 Kriterium 2), eingeschleuste Anweisungen in Dokumenten (REQ-119), manipulierte Modelldateien (REQ-119 Kriterium 4).
+Hauptrisiken: Fehlzuordnung bei automatischer Erkennung (REQ-120 bis REQ-124, deshalb nur Vorschläge), Abfluss vertraulicher Schutzrechtsdaten (daher REQ-110), falsche oder erfundene Rechtsaussagen (REQ-111, REQ-113, REQ-117), Umgehung der Rechte über die KI-Suche (REQ-112 Kriterium 2), eingeschleuste Anweisungen in Dokumenten (REQ-119), manipulierte Modelldateien (REQ-119 Kriterium 4). Akten-Chat (REQ-126 bis REQ-128): Auskunft über Akten ohne Leserecht (Kriterium 4), erfundene Fristen oder Aussagen (Kriterien 2, 3, 5), stillschweigend unvollständiger Kontext (Kriterium 6), Vertraulichkeit gespeicherter Gespräche (REQ-127).
 
 ## Außerhalb des Umfangs
 Automatisches Anlegen von Akten, Beteiligten oder Fristen ohne Bestätigung, jeglicher Versand von E-Mails durch das System, Anbindung an Postfächer, EPÜ und PCT im ersten Zuschnitt, Rechtsberatung, Berechnung von Fristen durch die KI, Anbindung an Cloud-Modelle, Training oder Feintuning mit Mandantendaten.
@@ -187,4 +222,5 @@ Automatisches Anlegen von Akten, Beteiligten oder Fristen ohne Bestätigung, jeg
 - Annahme: Zum Start decken die Gesetzesdaten nur deutsches Recht ab. EPÜ und PCT werden aufgenommen, sobald für alle drei Rechtsbereiche öffentliche, maschinenlesbare Quellen für den Datenabruf bestätigt sind.
 
 ## Offene Fragen
+- [KLÄREN: Gleiches Modell für Akten-Chat und Prüf-KI oder zwei Modelle: Entscheidung nach Messung, siehe `design.md`.]
 - [KLÄREN: Reale Hardware des Zielbetriebs für REQ-118.]

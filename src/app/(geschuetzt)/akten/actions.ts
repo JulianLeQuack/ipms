@@ -6,13 +6,19 @@ import { ROLLEN_BEARBEITEN } from "@/lib/auth/roles";
 import { addCaseParty, removeCaseParty } from "@/lib/cases/case-parties";
 import { addToFamily, removeFromFamily } from "@/lib/cases/families";
 import type { CaseFieldErrors } from "@/lib/cases/validation";
-import { changeCaseStatus, createCase, updateCase } from "@/lib/cases/cases";
+import {
+  changeCaseStatus,
+  createCase,
+  updateCase,
+  type StatusFieldErrors,
+} from "@/lib/cases/cases";
 import { requireRole } from "../../_auth/require-role";
 
 /** `werte` führt die Eingaben zurück ins Formular, `felder` nennt den Fehler je Feld (REQ-132). */
 export type AktenZustand = {
   fehler?: string;
   felder?: CaseFieldErrors;
+  statusFelder?: StatusFieldErrors;
   werte?: Record<string, string>;
   gespeichert?: boolean;
 };
@@ -68,11 +74,14 @@ export async function statusAendern(
   formData: FormData,
 ): Promise<AktenZustand> {
   const actor = await requireRole(ROLLEN_BEARBEITEN);
-  const result = await changeCaseStatus(actor, parseId(formData.get("akteId")), {
+  const eingabe = {
     status: text(formData.get("status")),
     statusDate: text(formData.get("statusdatum")),
-  });
-  if (!result.ok) return { fehler: result.fehler };
+  };
+  const result = await changeCaseStatus(actor, parseId(formData.get("akteId")), eingabe);
+  if (!result.ok) {
+    return { fehler: result.fehler, statusFelder: result.felder, werte: werteVon(eingabe) };
+  }
   revalidatePath("/akten");
   revalidatePath(`/akten/${result.id}`);
   return { gespeichert: true };

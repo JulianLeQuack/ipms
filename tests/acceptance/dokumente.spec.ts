@@ -93,3 +93,84 @@ test("REQ-050: [1, 2, 3, 6] REQ-051: [1, 2, 4] REQ-052: [1] Dokument hochladen, 
   await afterAction(page, () => eintrag.getByRole("button", { name: "Dokument löschen" }).click());
   await expect(page.getByText("Keine Dokumente vorhanden.")).toBeVisible();
 });
+
+test("REQ-053: [1, 2, 3, 4, 5, 6] Dokumente im Browser ansehen, Word nur als Download", async ({
+  page,
+  browser,
+}) => {
+  const bearbeiter = await createUser({ role: "bearbeiter" });
+  await loginToHome(page, bearbeiter.email, bearbeiter.password);
+  await page.goto("/akten");
+  await page.waitForLoadState("networkidle");
+  const aForm = page.locator("form:has(button:text('Akte anlegen'))");
+  await field(aForm, "titel").fill(`Ansicht ${uniqueEmail("v")}`);
+  await afterAction(page, () => aForm.locator('button[type="submit"]').click());
+  await expect(page).toHaveURL(/\/akten\/\d+$/);
+  await page.waitForLoadState("networkidle");
+  const akteUrl = page.url();
+
+  const form = page.locator("form:has(button:text('Dokument hochladen'))");
+  const hochladen = async (titel: string, name: string, mimeType: string, buffer: Buffer) => {
+    await field(form, "kategorie").selectOption("other");
+    await field(form, "titel").fill(titel);
+    await field(form, "datei").setInputFiles({ name, mimeType, buffer });
+    await afterAction(page, () => form.locator('button[type="submit"]').click());
+    await expect(page.getByText("Dokument gespeichert.")).toBeVisible();
+  };
+  await hochladen(
+    "Notiz",
+    "notiz.txt",
+    "text/plain",
+    Buffer.from("<script>alert(1)</script> Hallo"),
+  );
+  await hochladen("Skizze", "skizze.pdf", "application/pdf", Buffer.from("%PDF-1.4 Test"));
+  await hochladen("Brief", "brief.docx", "application/octet-stream", Buffer.from("PK\x03\x04x"));
+
+  // Word: nur Download, kein Ansehen (Kriterium 2); Ansicht per Adresse wird abgewiesen (5)
+  const word = page.getByRole("listitem").filter({ hasText: "Brief" });
+  await expect(word.getByRole("link", { name: "Ansehen" })).toHaveCount(0);
+  const wordId = (await word.getByRole("link", { name: "brief.docx" }).getAttribute("href"))
+    ?.split("/")
+    .pop();
+  const abgelehnt = await page.request.get(`/api/dokumente/${wordId}/ansicht`);
+  expect(abgelehnt.status()).toBe(415);
+  await page.goto(`/dokumente/${wordId}`);
+  await expect(page.getByText("nicht im Browser angezeigt")).toBeVisible();
+  await page.goto(akteUrl);
+
+  // Text: Inhalt als Text, Skript wird nicht ausgeführt (1, 6)
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Notiz" })
+    .getByRole("link", { name: "Ansehen" })
+    .click();
+  await expect(page.locator("pre")).toContainText("<script>alert(1)</script> Hallo");
+  await expect(page.getByRole("link", { name: "Herunterladen" })).toBeVisible();
+
+  // PDF: eingebettet, inline mit sicheren Headern (1, 6)
+  await page.goto(akteUrl);
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Skizze" })
+    .getByRole("link", { name: "Ansehen" })
+    .click();
+  const rahmen = page.locator("iframe");
+  await expect(rahmen).toBeVisible();
+  const src = (await rahmen.getAttribute("src")) ?? "";
+  const inline = await page.request.get(src);
+  expect(inline.status()).toBe(200);
+  expect(inline.headers()["content-disposition"]).toBe("inline");
+  expect(inline.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(inline.headers()["content-type"]).toBe("application/pdf");
+  expect(inline.headers()["content-security-policy"]).toContain("default-src 'none'");
+  expect(inline.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+
+  // Ohne Anmeldung abgelehnt (3), unbekanntes Dokument verständlich (4)
+  const anonym = await browser.newContext();
+  const ohne = await anonym.request.get(new URL(src, page.url()).toString());
+  expect(ohne.status()).toBe(401);
+  await anonym.close();
+  expect((await page.request.get("/api/dokumente/999999/ansicht")).status()).toBe(404);
+  await page.goto("/dokumente/999999");
+  await expect(page.getByText("Dokument nicht gefunden.")).toBeVisible();
+});

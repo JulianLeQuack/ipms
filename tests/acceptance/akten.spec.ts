@@ -173,6 +173,9 @@ test.describe("Akten", () => {
     await expect(statusForm.getByRole("alert")).toHaveText(
       "Ohne Anmelder kann die Akte nicht auf „angemeldet“ gesetzt werden.",
     );
+    // REQ-031 [7]: Regel vorab als Hinweis, Eingaben bleiben nach dem Fehler erhalten
+    await expect(statusForm.getByText("setzt mindestens einen Beteiligten")).toBeVisible();
+    await expect(field(statusForm, "status")).toHaveValue("filed");
 
     const vForm = page.locator("form:has(button:text('Beteiligten hinzufügen'))");
     await field(vForm, "beteiligterId").selectOption({ label: name });
